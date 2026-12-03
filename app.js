@@ -4,8 +4,8 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 // Bump together with the service worker cache version on each release.
 // When WHATSNEW_TEXT is non-null, users who haven't seen this version get a
 // one-time banner on the home screen.
-const APP_VERSION = 54;
-const WHATSNEW_TEXT = 'New: a complete Level 1 course built from the book glossary, phrases and verb tables.';
+const APP_VERSION = 55;
+const WHATSNEW_TEXT = 'New: more Berlitz verbs, a quick plural drill, and Arabic listening after each answer.';
 const LANG_LABELS = {
   en: 'English',
   es: 'Español',
@@ -100,6 +100,7 @@ function speak(text, lang, options) {
   const v = pickVoice(effective);
   if (v) u.voice = v;
   u.rate = (options && options.rate) || 0.85;
+  if (options?.onError) u.onerror = options.onError;
   speechSynthesis.speak(u);
 }
 
@@ -3882,7 +3883,7 @@ function renderSprintCard() {
   document.getElementById('sprint-stats').textContent =
     `${stats.reliable} reliable · ${stats.seen} seen · ${stats.total - stats.seen} not yet tested`;
   const button = document.getElementById('sprint-continue');
-  button.textContent = stats.seen ? 'Continue Level 1' : 'Start Level 1';
+  button.textContent = stats.seen ? 'Continue daily practice' : 'Start daily practice';
   document.getElementById('sprint-note').textContent = stats.review
     ? `${stats.review} item${stats.review === 1 ? '' : 's'} need review. They will come first.`
     : 'Thirty adaptive questions. Missed material returns automatically.';
@@ -3997,9 +3998,11 @@ function buildLevelOnePool() {
       const answer = answers[index];
       items.push({
         kind: 'choice', topic: 'verbs', sprintType: 'verb', sprintKey: answer.id,
-        key: answer.id, priority: 0, label: `Present verb · ${verb.id}`,
+        key: answer.id, priority: 0, label: verb.type === 'ongoing' ? 'Happening now' : 'Pick the right verb form',
         question: `${form.en} (${form.person})`, optionMode: 'arabic', answer,
-        options: sprintChoiceOptions(answer, answers, 'arabic'),
+        options: sprintChoiceOptions(answer, answers.length > 2 ? answers : [...answers, ...course.verbs
+          .filter(other => other.id !== verb.id && other.type === 'ongoing')
+          .flatMap(other => other.forms.map((f, i) => courseAnswer(`sprint:verb:${other.id}:${i}`, f)))], 'arabic'),
       });
     });
   }
@@ -4036,7 +4039,7 @@ function balancedSprintPick(items, count) {
 function startLevelOneSprint() {
   const pool = buildLevelOnePool();
   if (pool.length === 0) {
-    showToast('The Level 1 glossary could not be loaded.', 2400);
+    showToast('The course glossary could not be loaded.', 2400);
     return;
   }
   const progress = loadSprintProgress();
@@ -4145,18 +4148,26 @@ function buildCoursePool(topic) {
   const data = state.courseData;
   const pools = { verbs: [], numbers: [], time: [], weekdays: [], phrases: [] };
 
+  const pluralPeople = new Set(['we', 'you (plural)', 'they']);
+  const ongoingAnswers = data.verbs.filter(verb => verb.type === 'ongoing').flatMap(verb =>
+    verb.forms.map((form, i) => courseAnswer(`verb:${verb.id}:${i}`, form, `${form.en} (${form.person})`)));
   for (const verb of data.verbs) {
     const answers = verb.forms.map((form, i) =>
       courseAnswer(`verb:${verb.id}:${i}`, form, `${form.en} (${form.person})`));
     verb.forms.forEach((form, i) => {
       const answer = answers[i];
+      const plural = pluralPeople.has(form.person);
+      const ongoing = verb.type === 'ongoing';
+      const options = ongoing
+        ? sprintChoiceOptions(answer, [...answers, ...ongoingAnswers.filter(a => a.en !== answer.en)], 'arabic')
+        : sprintChoiceOptions(answer, answers, 'arabic');
       pools.verbs.push({
-        kind: 'choice', topic: 'verbs', label: `Present verb · ${verb.id}`,
-        question: `${form.en} (${form.person})`, optionMode: 'arabic', answer,
-        options: courseChoiceOptions(answer, answers),
+        kind: 'choice', topic: 'verbs', plural,
+        label: ongoing ? 'Happening now' : plural ? 'Plural verb form' : 'Pick the right verb form',
+        question: answer.choiceText, optionMode: 'arabic', answer, options,
       });
-      pools.verbs.push({
-        kind: 'choice', topic: 'verbs', label: 'Recognise the verb form',
+      if (!ongoing) pools.verbs.push({
+        kind: 'choice', topic: 'verbs', plural, label: 'Recognise the verb form',
         question: 'What does this form mean?', promptArabic: form.ar,
         promptTranslit: form.translit, optionMode: 'english', answer,
         options: courseChoiceOptions(answer, answers),
@@ -4242,6 +4253,8 @@ function buildCoursePool(topic) {
 
   Object.values(pools).forEach(group => group.forEach(item => { item.key = item.answer.id; }));
 
+  if (topic === 'verb-plurals') return pools.verbs.filter(item => item.plural);
+
   if (topic === 'mistakes') {
     const mistakes = loadCourseProgress().mistakes;
     const all = Object.values(pools).flat();
@@ -4283,6 +4296,12 @@ function startCoursePractice(topic) {
   let items;
   if (topic === 'mistakes') {
     items = uniqueCourseItems(pool).slice(0, 10);
+  } else if (topic === 'verb-plurals') {
+    const recall = pool.filter(item => item.optionMode === 'arabic');
+    const recognise = pool.filter(item => item.optionMode === 'english');
+    shuffle(recall);
+    shuffle(recognise);
+    items = [...recall, ...recognise];
   } else {
     const waiting = buildCoursePool('mistakes')
       .filter(item => topic === 'mixed' || item.topic === topic);
@@ -4291,7 +4310,8 @@ function startCoursePractice(topic) {
     const reviewKeys = new Set(reviewItems.map(item => item.key));
     const freshItems = pool.filter(item => !reviewKeys.has(item.key));
     shuffle(freshItems);
-    items = [...reviewItems, ...freshItems].slice(0, 10);
+    const pluralItems = topic === 'verbs' ? uniqueCourseItems(freshItems.filter(item => item.plural)).slice(0, 2) : [];
+    items = uniqueCourseItems([...reviewItems, ...pluralItems, ...freshItems]).slice(0, 10);
     shuffle(items);
   }
 
@@ -4378,6 +4398,7 @@ function renderCourseQuestion() {
   promptTr.classList.toggle('hidden', !item.promptTranslit);
 
   document.getElementById('course-feedback').className = 'course-feedback hidden';
+  document.getElementById('course-listen').classList.add('hidden');
   document.getElementById('course-next').classList.add('hidden');
   document.getElementById('course-check').classList.toggle('hidden', item.kind !== 'build');
   document.getElementById('course-choice-options').classList.toggle('hidden', item.kind !== 'choice');
@@ -4395,8 +4416,8 @@ function renderCourseChoices(item) {
     btn.className = 'course-option';
     btn.dataset.id = option.id;
     if (item.optionMode === 'arabic') {
-      btn.innerHTML = `<span class="course-option-arabic" dir="rtl">${option.ar}</span>` +
-        `<span class="course-option-translit">${option.translit}</span>`;
+      btn.innerHTML = `<span class="course-option-translit">${option.translit}</span>` +
+        `<span class="course-option-arabic" dir="rtl">${option.ar}</span>`;
     } else {
       btn.textContent = option.choiceText;
     }
@@ -4502,6 +4523,15 @@ function showCourseFeedback(item, correct) {
   document.getElementById('course-feedback-arabic').textContent = item.answer.ar;
   document.getElementById('course-feedback-translit').textContent = item.answer.translit;
   document.getElementById('course-feedback-english').textContent = item.answer.en;
+  const listen = document.getElementById('course-listen');
+  listen.classList.toggle('hidden', !item.answer.ar || !canSpeak('ar'));
+  listen.onclick = () => speak(item.answer.ar, 'ar', {
+    onError: event => {
+      if (event.error !== 'canceled' && event.error !== 'interrupted') {
+        showToast('Arabic audio is unavailable on this device.', 2400);
+      }
+    },
+  });
   document.getElementById('course-next').classList.remove('hidden');
 }
 
@@ -4527,7 +4557,7 @@ function finishCoursePractice() {
     saveSprintProgress(progress);
     const stats = sprintStats();
     emoji.textContent = '📘';
-    title.textContent = 'Level 1 practice complete';
+    title.textContent = 'Daily practice complete';
     const reliableNote = session.newlyReliable
       ? ` ${session.newlyReliable} item${session.newlyReliable === 1 ? ' is' : 's are'} now reliable.`
       : '';

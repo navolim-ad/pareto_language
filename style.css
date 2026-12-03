@@ -2041,8 +2041,8 @@ html, body {
   font-family: inherit;
   cursor: pointer;
 }
-.course-option-arabic { display: block; font-size: 20px; text-align: right; }
-.course-option-translit { display: block; color: var(--text-soft); font-size: 14px; margin-top: 2px; }
+.course-option-arabic { display: block; font-size: 16px; color: var(--text-soft); margin-top: 3px; }
+.course-option-translit { display: block; font-size: 19px; font-weight: 650; }
 .course-option.selected { border-color: var(--primary); background: #edf5f9; }
 .course-option.correct { border-color: var(--easy); background: #edf5e8; }
 .course-option.wrong { border-color: var(--again); background: #faeded; }

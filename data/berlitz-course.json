@@ -1,13 +1,14 @@
 {
   "meta": {
-    "version": "1.1.0",
-    "updated": "2026-10-30",
+    "version": "1.2.0",
+    "updated": "2026-12-03",
     "title": "Class practice",
-    "note": "Original practice material based on the vocabulary, grammar patterns and transliteration conventions in Berlitz Arabic Level 1. The clock phrases follow the supplied class handout. This is a separate spoken-Arabic track and does not replace the existing MSA course."
+    "note": "Spoken Arabic practice based on Berlitz Levels 1 and 2 and class notes. Level 2 verb forms follow printed pages 7, 29 and 52. Plurals for open follow the learner's class notes. The separate MSA course is unchanged."
   },
   "topics": [
     { "id": "mixed", "emoji": "🎯", "title": "Mixed class practice", "subtitle": "Verbs, numbers, time and useful phrases" },
-    { "id": "verbs", "emoji": "🏃", "title": "Present verbs", "subtitle": "I work, she works, you work" },
+    { "id": "verbs", "emoji": "🏃", "title": "Verb practice", "subtitle": "Pick the right form, including everyday -ing forms" },
+    { "id": "verb-plurals", "emoji": "👥", "title": "We, you all, they", "subtitle": "A quick drill using the class example «open»" },
     { "id": "numbers", "emoji": "🔢", "title": "Numbers", "subtitle": "0–100, with fresh combinations each round" },
     { "id": "time", "emoji": "🕒", "title": "Clock time", "subtitle": "A new set of five-minute times each round" },
     { "id": "weekdays", "emoji": "📅", "title": "Weekdays", "subtitle": "Class days and work days" },
@@ -153,7 +154,177 @@
         { "person": "you (man)", "en": "you count", "ar": "إنت تعد", "translit": "'inta ti3idd" },
         { "person": "you (woman)", "en": "you count", "ar": "إنتِ تعدي", "translit": "'inti ti3iddii" }
       ]
-    }
+    },
+    { "id": "open", "forms": [
+      {"person": "I", "en": "I open", "ar": "أنا أفتح", "translit": "'anaa 'aftaḥ"},
+      {"person": "you (man)", "en": "You open", "ar": "إنت تفتح", "translit": "'inta tiftaḥ"},
+      {"person": "you (woman)", "en": "You open", "ar": "إنتِ تفتحي", "translit": "'inti tiftaḥii"},
+      {"person": "he", "en": "He opens", "ar": "هو يفتح", "translit": "huwa yiftaḥ"},
+      {"person": "she", "en": "She opens", "ar": "هي تفتح", "translit": "hiya tiftaḥ"},
+      {"person": "we", "en": "We open", "ar": "نحنا نفتح", "translit": "nihna niftaḥ"},
+      {"person": "you (plural)", "en": "You all open", "ar": "إنتو تفتحوا", "translit": "intu tiftaḥu"},
+      {"person": "they", "en": "They open", "ar": "هم يفتحوا", "translit": "hum yiftaḥu"}
+    ] },
+    { "id": "like", "forms": [
+      {"person": "I", "en": "I like", "ar": "أنا أحبّ", "translit": "'anaa 'aḥibb"},
+      {"person": "you (man)", "en": "You like", "ar": "إنت تحبّ", "translit": "'inta tḥibb"},
+      {"person": "you (woman)", "en": "You like", "ar": "إنتِ تحبّي", "translit": "'inti tḥibbii"},
+      {"person": "he", "en": "He likes", "ar": "هو يحبّ", "translit": "huwa yiḥibb"},
+      {"person": "she", "en": "She likes", "ar": "هي تحبّ", "translit": "hiya tḥibb"}
+    ] },
+    { "id": "close", "forms": [
+      {"person": "I", "en": "I close", "ar": "أنا أسكّر", "translit": "'anaa 'asakkir"},
+      {"person": "you (man)", "en": "You close", "ar": "إنت تسكّر", "translit": "'inta tsakkir"},
+      {"person": "you (woman)", "en": "You close", "ar": "إنتِ تسكّري", "translit": "'inti tsakkrii"},
+      {"person": "he", "en": "He closes", "ar": "هو يسكّر", "translit": "huwa yisakkir"},
+      {"person": "she", "en": "She closes", "ar": "هي تسكّر", "translit": "hiya tsakkir"}
+    ] },
+    { "id": "sit-stay", "forms": [
+      {"person": "I", "en": "I sit / stay", "ar": "أنا أقعد", "translit": "'anaa 'aq3ud"},
+      {"person": "you (man)", "en": "You sit / stay", "ar": "إنت تقعد", "translit": "'inta tiq3ud"},
+      {"person": "you (woman)", "en": "You sit / stay", "ar": "إنتِ تقعدي", "translit": "'inti tiq3udii"},
+      {"person": "he", "en": "He sits / stays", "ar": "هو يقعد", "translit": "huwa yiq3ud"},
+      {"person": "she", "en": "She sits / stays", "ar": "هي تقعد", "translit": "hiya tiq3ud"}
+    ] },
+    { "id": "get-up", "forms": [
+      {"person": "I", "en": "I get up", "ar": "أنا أقوم", "translit": "'anaa 'aquum"},
+      {"person": "you (man)", "en": "You get up", "ar": "إنت تقوم", "translit": "'inta tquum"},
+      {"person": "you (woman)", "en": "You get up", "ar": "إنتِ تقومي", "translit": "'inti tquumii"},
+      {"person": "he", "en": "He gets up", "ar": "هو يقوم", "translit": "huwa yiquum"},
+      {"person": "she", "en": "She gets up", "ar": "هي تقوم", "translit": "hiya tquum"}
+    ] },
+    { "id": "put", "forms": [
+      {"person": "I", "en": "I put", "ar": "أنا أحطّ", "translit": "'anaa 'aḥuṭṭ"},
+      {"person": "you (man)", "en": "You put", "ar": "إنت تحطّ", "translit": "'inta tḥuṭṭ"},
+      {"person": "you (woman)", "en": "You put", "ar": "إنتِ تحطّي", "translit": "'inti tḥuṭṭii"},
+      {"person": "he", "en": "He puts", "ar": "هو يحطّ", "translit": "huwa yiḥuṭṭ"},
+      {"person": "she", "en": "She puts", "ar": "هي تحطّ", "translit": "hiya tḥuṭṭ"}
+    ] },
+    { "id": "enter", "forms": [
+      {"person": "I", "en": "I enter", "ar": "أنا أدخل", "translit": "'anaa 'adkhul"},
+      {"person": "you (man)", "en": "You enter", "ar": "إنت تدخل", "translit": "'inta tidkhul"},
+      {"person": "you (woman)", "en": "You enter", "ar": "إنتِ تدخلي", "translit": "'inti tidkhulii"},
+      {"person": "he", "en": "He enters", "ar": "هو يدخل", "translit": "huwa yidkhul"},
+      {"person": "she", "en": "She enters", "ar": "هي تدخل", "translit": "hiya tidkhul"}
+    ] },
+    { "id": "go-out", "forms": [
+      {"person": "I", "en": "I go out", "ar": "أنا أطلع", "translit": "'anaa 'aṭla3"},
+      {"person": "you (man)", "en": "You go out", "ar": "إنت تطلع", "translit": "'inta tiṭla3"},
+      {"person": "you (woman)", "en": "You go out", "ar": "إنتِ تطلعي", "translit": "'inti tiṭla3ii"},
+      {"person": "he", "en": "He goes out", "ar": "هو يطلع", "translit": "huwa yiṭla3"},
+      {"person": "she", "en": "She goes out", "ar": "هي تطلع", "translit": "hiya tiṭla3"}
+    ] },
+    { "id": "take", "forms": [
+      {"person": "I", "en": "I take", "ar": "أنا آخذ", "translit": "'anaa 'aakhud"},
+      {"person": "you (man)", "en": "You take", "ar": "إنت تاخذ", "translit": "'inta taakhud"},
+      {"person": "you (woman)", "en": "You take", "ar": "إنتِ تاخذي", "translit": "'inti taakhdii"},
+      {"person": "he", "en": "He takes", "ar": "هو ياخذ", "translit": "huwa yaakhud"},
+      {"person": "she", "en": "She takes", "ar": "هي تاخذ", "translit": "hiya taakhud"}
+    ] },
+    { "id": "study", "forms": [
+      {"person": "I", "en": "I study", "ar": "أنا أدرس", "translit": "'anaa 'adrus"},
+      {"person": "you (man)", "en": "You study", "ar": "إنت تدرس", "translit": "'inta tidrus"},
+      {"person": "you (woman)", "en": "You study", "ar": "إنتِ تدرسي", "translit": "'inti tidrusii"},
+      {"person": "he", "en": "He studies", "ar": "هو يدرس", "translit": "huwa yidrus"},
+      {"person": "she", "en": "She studies", "ar": "هي تدرس", "translit": "hiya tidrus"}
+    ] },
+    { "id": "teach-classes", "forms": [
+      {"person": "I", "en": "I teach", "ar": "أنا أدرّس", "translit": "'anaa 'adarris"},
+      {"person": "you (man)", "en": "You teach", "ar": "إنت تدرّس", "translit": "'inta tdarris"},
+      {"person": "you (woman)", "en": "You teach", "ar": "إنتِ تدرّسي", "translit": "'inti tdarrsii"},
+      {"person": "he", "en": "He teaches", "ar": "هو يدرّس", "translit": "huwa yidarris"},
+      {"person": "she", "en": "She teaches", "ar": "هي تدرّس", "translit": "hiya tdarris"}
+    ] },
+    { "id": "know", "forms": [
+      {"person": "I", "en": "I know", "ar": "أنا أعرف", "translit": "'anaa 'a3rif"},
+      {"person": "you (man)", "en": "You know", "ar": "إنت تعرف", "translit": "'inta ta3rif"},
+      {"person": "you (woman)", "en": "You know", "ar": "إنتِ تعرفي", "translit": "'inti ta3rfii"},
+      {"person": "he", "en": "He knows", "ar": "هو يعرف", "translit": "huwa ya3rif"},
+      {"person": "she", "en": "She knows", "ar": "هي تعرف", "translit": "hiya ta3rif"}
+    ] },
+    { "id": "greet", "forms": [
+      {"person": "I", "en": "I greet", "ar": "أنا أسلّم", "translit": "'anaa 'asallim"},
+      {"person": "you (man)", "en": "You greet", "ar": "إنت تسلّم", "translit": "'inta tsallim"},
+      {"person": "you (woman)", "en": "You greet", "ar": "إنتِ تسلّمي", "translit": "'inti tsallmii"},
+      {"person": "he", "en": "He greets", "ar": "هو يسلّم", "translit": "huwa yisallim"},
+      {"person": "she", "en": "She greets", "ar": "هي تسلّم", "translit": "hiya tsallim"}
+    ] },
+    { "id": "resemble", "forms": [
+      {"person": "I", "en": "I resemble", "ar": "أنا أشبه", "translit": "'anaa 'ashbah"},
+      {"person": "you (man)", "en": "You resemble", "ar": "إنت تشبه", "translit": "'inta tishbah"},
+      {"person": "you (woman)", "en": "You resemble", "ar": "إنتِ تشبهي", "translit": "'inti tishbahii"},
+      {"person": "he", "en": "He resembles", "ar": "هو يشبه", "translit": "huwa yishbah"},
+      {"person": "she", "en": "She resembles", "ar": "هي تشبه", "translit": "hiya tishbah"}
+    ] },
+    { "id": "build", "forms": [
+      {"person": "I", "en": "I build", "ar": "أنا أبني", "translit": "'anaa 'abnii"},
+      {"person": "you (man)", "en": "You build", "ar": "إنت تبني", "translit": "'inta tibnii"},
+      {"person": "you (woman)", "en": "You build", "ar": "إنتِ تبني", "translit": "'inti tibnii"},
+      {"person": "he", "en": "He builds", "ar": "هو يبني", "translit": "huwa yibnii"},
+      {"person": "she", "en": "She builds", "ar": "هي تبني", "translit": "hiya tibnii"}
+    ] },
+    { "id": "feel", "forms": [
+      {"person": "I", "en": "I feel", "ar": "أنا أحسّ", "translit": "'anaa 'aḥiss"},
+      {"person": "you (man)", "en": "You feel", "ar": "إنت تحسّ", "translit": "'inta tḥiss"},
+      {"person": "you (woman)", "en": "You feel", "ar": "إنتِ تحسّي", "translit": "'inti tḥissii"},
+      {"person": "he", "en": "He feels", "ar": "هو يحسّ", "translit": "huwa yiḥiss"},
+      {"person": "she", "en": "She feels", "ar": "هي تحسّ", "translit": "hiya tḥiss"}
+    ] },
+    { "id": "describe", "forms": [
+      {"person": "I", "en": "I describe", "ar": "أنا أوصف", "translit": "'anaa 'awṣif"},
+      {"person": "you (man)", "en": "You describe", "ar": "إنت توصف", "translit": "'inta tiwṣif"},
+      {"person": "you (woman)", "en": "You describe", "ar": "إنتِ توصفي", "translit": "'inti tiwṣfii"},
+      {"person": "he", "en": "He describes", "ar": "هو يوصف", "translit": "huwa yiwṣif"},
+      {"person": "she", "en": "She describes", "ar": "هي توصف", "translit": "hiya tiwṣif"}
+    ] },
+    { "id": "clean", "forms": [
+      {"person": "I", "en": "I clean", "ar": "أنا أنظّف", "translit": "'anaa 'anadhdhif"},
+      {"person": "you (man)", "en": "You clean", "ar": "إنت تنظّف", "translit": "'inta tnadhdhif"},
+      {"person": "you (woman)", "en": "You clean", "ar": "إنتِ تنظّفي", "translit": "'inti tnadhdhfii"},
+      {"person": "he", "en": "He cleans", "ar": "هو ينظّف", "translit": "huwa yinadhdhif"},
+      {"person": "she", "en": "She cleans", "ar": "هي تنظّف", "translit": "hiya tnadhdhif"}
+    ] },
+    { "id": "sign", "forms": [
+      {"person": "I", "en": "I sign", "ar": "أنا أمضي", "translit": "'anaa 'amḍii"},
+      {"person": "you (man)", "en": "You sign", "ar": "إنت تمضي", "translit": "'inta timḍii"},
+      {"person": "you (woman)", "en": "You sign", "ar": "إنتِ تمضي", "translit": "'inti timḍii"},
+      {"person": "he", "en": "He signs", "ar": "هو يمضي", "translit": "huwa yimḍii"},
+      {"person": "she", "en": "She signs", "ar": "هي تمضي", "translit": "hiya timḍii"}
+    ] },
+    { "id": "examine", "forms": [
+      {"person": "I", "en": "I examine", "ar": "أنا أفحص", "translit": "'anaa 'afḥaṣ"},
+      {"person": "you (man)", "en": "You examine", "ar": "إنت تفحص", "translit": "'inta tifḥaṣ"},
+      {"person": "you (woman)", "en": "You examine", "ar": "إنتِ تفحصي", "translit": "'inti tifḥaṣii"},
+      {"person": "he", "en": "He examines", "ar": "هو يفحص", "translit": "huwa yifḥaṣ"},
+      {"person": "she", "en": "She examines", "ar": "هي تفحص", "translit": "hiya tifḥaṣ"}
+    ] },
+    { "id": "act", "forms": [
+      {"person": "I", "en": "I act", "ar": "أنا أمثّل", "translit": "'anaa 'amaththil"},
+      {"person": "you (man)", "en": "You act", "ar": "إنت تمثّل", "translit": "'inta tmaththil"},
+      {"person": "you (woman)", "en": "You act", "ar": "إنتِ تمثّلي", "translit": "'inti tmaththlii"},
+      {"person": "he", "en": "He acts", "ar": "هو يمثّل", "translit": "huwa yimaththil"},
+      {"person": "she", "en": "She acts", "ar": "هي تمثّل", "translit": "hiya tmaththil"}
+    ] },
+    { "id": "ongoing-living", "type": "ongoing", "forms": [
+      {"person": "man speaking", "en": "I am living", "ar": "أنا ساكن", "translit": "'anaa saakin"},
+      {"person": "woman speaking", "en": "I am living", "ar": "أنا ساكنة", "translit": "'anaa saakna"}
+    ] },
+    { "id": "ongoing-going", "type": "ongoing", "forms": [
+      {"person": "man speaking", "en": "I am going", "ar": "أنا رايح", "translit": "'anaa raayih"},
+      {"person": "woman speaking", "en": "I am going", "ar": "أنا رايحة", "translit": "'anaa raayha"}
+    ] },
+    { "id": "ongoing-returning", "type": "ongoing", "forms": [
+      {"person": "man speaking", "en": "I am returning", "ar": "أنا راجع", "translit": "'anaa raaji3"},
+      {"person": "woman speaking", "en": "I am returning", "ar": "أنا راجعة", "translit": "'anaa raaj3a"}
+    ] },
+    { "id": "ongoing-walking", "type": "ongoing", "forms": [
+      {"person": "man speaking", "en": "I am walking", "ar": "أنا ماشي", "translit": "'anaa maashii"},
+      {"person": "woman speaking", "en": "I am walking", "ar": "أنا ماشية", "translit": "'anaa maashiya"}
+    ] },
+    { "id": "ongoing-coming", "type": "ongoing", "forms": [
+      {"person": "man speaking", "en": "I am coming", "ar": "أنا جايي", "translit": "'anaa jaayii"},
+      {"person": "woman speaking", "en": "I am coming", "ar": "أنا جاية", "translit": "'anaa jaaya"}
+    ] }
   ],
   "numbers": [
     { "value": 0, "ar": "صفر", "translit": "sifr" },
@@ -232,6 +403,7 @@
   ],
   "phrases": [
     { "id": "hello", "group": "greetings", "en": "Hello / peace be upon you", "ar": "السلام عليكم", "translit": "is-salaamu 3alaykum" },
+    { "id": "team", "group": "class vocabulary", "en": "Team", "ar": "فريق", "translit": "fariiq" },
     { "id": "hello-reply", "group": "greetings", "en": "And peace be upon you", "ar": "وعليكم السلام", "translit": "w 3alaykum is-salaam" },
     { "id": "how", "group": "greetings", "en": "How are you?", "ar": "كيف حالك؟", "translit": "kiif haalak?" },
     { "id": "fine", "group": "greetings", "en": "Thank God, I am fine", "ar": "الحمد لله بخير", "translit": "il-hamdulillaah bi-khayr" },
