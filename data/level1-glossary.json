@@ -1,20 +1,12 @@
 {
   "meta": {
     "id": "berlitz-level-1-sprint",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "source": "Berlitz Arabic Level 1 glossary, book pages 110-128",
     "paceDays": 14,
     "transliteration": "Course spelling retained; OCR checked against the rendered glossary tables."
   },
   "vocabulary": [
-    {
-      "id": "g1-009",
-      "lesson": 1,
-      "en": "purposes / goals",
-      "translit": "ahdaaf",
-      "ar": "أهداف",
-      "tier": "core"
-    },
     {
       "id": "g1-010",
       "lesson": 1,
@@ -106,7 +98,7 @@
     {
       "id": "g1-038",
       "lesson": 1,
-      "en": "name / noun",
+      "en": "name",
       "translit": "ism",
       "ar": "إسم",
       "tier": "core"
@@ -221,14 +213,6 @@
       "en": "yes",
       "translit": "na3am",
       "ar": "نعم",
-      "tier": "core"
-    },
-    {
-      "id": "g1-063",
-      "lesson": 1,
-      "en": "negation",
-      "translit": "nafii",
-      "ar": "نفي",
       "tier": "core"
     },
     {
@@ -461,14 +445,6 @@
       "en": "languages",
       "translit": "lughaat",
       "ar": "لغات",
-      "tier": "core"
-    },
-    {
-      "id": "g2-125",
-      "lesson": 2,
-      "en": "not = maa + verb",
-      "translit": "maa",
-      "ar": "ما",
       "tier": "core"
     },
     {
@@ -1080,14 +1056,6 @@
       "tier": "extra"
     },
     {
-      "id": "g1-011",
-      "lesson": 1,
-      "en": "letters - alphabet",
-      "translit": "'ahruf",
-      "ar": "أحرف",
-      "tier": "extra"
-    },
-    {
       "id": "g1-012",
       "lesson": 1,
       "en": "America",
@@ -1149,14 +1117,6 @@
       "en": "say",
       "translit": "'ilgaa'",
       "ar": "إلقاء",
-      "tier": "extra"
-    },
-    {
-      "id": "g1-022",
-      "lesson": 1,
-      "en": "fill-in",
-      "translit": "'imla'",
-      "ar": "إملأ",
       "tier": "extra"
     },
     {
@@ -1312,14 +1272,6 @@
       "tier": "extra"
     },
     {
-      "id": "g1-070",
-      "lesson": 1,
-      "en": "grammar",
-      "translit": "qawaa3id",
-      "ar": "قواعد",
-      "tier": "extra"
-    },
-    {
       "id": "g1-072",
       "lesson": 1,
       "en": "page",
@@ -1344,14 +1296,6 @@
       "tier": "extra"
     },
     {
-      "id": "g1-081",
-      "lesson": 1,
-      "en": "adjectives",
-      "translit": "sifaat",
-      "ar": "صفات",
-      "tier": "extra"
-    },
-    {
       "id": "g1-082",
       "lesson": 1,
       "en": "photo / picture",
@@ -1373,14 +1317,6 @@
       "en": "under",
       "translit": "taht",
       "ar": "تحت",
-      "tier": "extra"
-    },
-    {
-      "id": "g1-085",
-      "lesson": 1,
-      "en": "exercise",
-      "translit": "tamriin",
-      "ar": "تمرين",
       "tier": "extra"
     },
     {
@@ -1424,27 +1360,11 @@
       "tier": "extra"
     },
     {
-      "id": "g2-097",
-      "lesson": 2,
-      "en": "verbs",
-      "translit": "'af3aal",
-      "ar": "أفعال",
-      "tier": "extra"
-    },
-    {
       "id": "g2-100",
       "lesson": 2,
       "en": "I do",
       "translit": "'asaawii",
       "ar": "أساوي",
-      "tier": "extra"
-    },
-    {
-      "id": "g2-104",
-      "lesson": 2,
-      "en": "present",
-      "translit": "'il-haadir",
-      "ar": "الحاضر",
       "tier": "extra"
     },
     {
@@ -1469,14 +1389,6 @@
       "en": "computer",
       "translit": "computer",
       "ar": "كمپيوتر",
-      "tier": "extra"
-    },
-    {
-      "id": "g2-110",
-      "lesson": 2,
-      "en": "verb",
-      "translit": "fi3l",
-      "ar": "فعل",
       "tier": "extra"
     },
     {
@@ -1557,22 +1469,6 @@
       "en": "corridor",
       "translit": "mamarr",
       "ar": "ممرّ",
-      "tier": "extra"
-    },
-    {
-      "id": "g2-129",
-      "lesson": 2,
-      "en": "feminine",
-      "translit": "mu'annath",
-      "ar": "مؤنّث",
-      "tier": "extra"
-    },
-    {
-      "id": "g2-134",
-      "lesson": 2,
-      "en": "masculine",
-      "translit": "muzakkar",
-      "ar": "مذكّر",
       "tier": "extra"
     },
     {
@@ -1669,14 +1565,6 @@
       "en": "garage",
       "translit": "garage",
       "ar": "جراج",
-      "tier": "extra"
-    },
-    {
-      "id": "g3-178",
-      "lesson": 3,
-      "en": "letter-alphabet",
-      "translit": "harf",
-      "ar": "حرف",
       "tier": "extra"
     },
     {
@@ -1982,14 +1870,6 @@
       "translit": "dars",
       "ar": "درس",
       "tier": "extra"
-    },
-    {
-      "id": "g1-248",
-      "lesson": 1,
-      "en": "the definite article",
-      "translit": "il / li / it / ish / is / in / ir",
-      "ar": "الـ",
-      "tier": "extra"
     }
   ],
   "expressions": [
@@ -2234,22 +2114,6 @@
       "tier": "core"
     },
     {
-      "id": "extra-01",
-      "lesson": 1,
-      "en": "sun and moon letters",
-      "translit": "il-'ahruf ish-shamsiyya wil-qamariyya",
-      "ar": "الأحرف الشمسيّة والقمريّة",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-02",
-      "lesson": 1,
-      "en": "greeting and salutation",
-      "translit": "'ilqaa' it-tahiyya wis-salaam",
-      "ar": "إلقاء التحيّة والسّلام",
-      "tier": "extra"
-    },
-    {
       "id": "extra-03",
       "lesson": 1,
       "en": "the Arabian Gulf",
@@ -2263,38 +2127,6 @@
       "en": "the Middle East",
       "translit": "ish-Sharq il-Awsat",
       "ar": "الشّرق الأوسط",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-05",
-      "lesson": 1,
-      "en": "continents of the world",
-      "translit": "qaaraat il-3aalam",
-      "ar": "قارّات العالم",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-06",
-      "lesson": 1,
-      "en": "fill in the blank",
-      "translit": "imla il-faraagh",
-      "ar": "إملأ الفراغ",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-07",
-      "lesson": 1,
-      "en": "follow the example",
-      "translit": "itba3 il-mithaal",
-      "ar": "إتبع المثال",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-08",
-      "lesson": 1,
-      "en": "complete the following",
-      "translit": "'akmil maa yalii",
-      "ar": "أكمل ما يلي",
       "tier": "extra"
     },
     {
@@ -2330,54 +2162,6 @@
       "tier": "extra"
     },
     {
-      "id": "extra-13",
-      "lesson": 2,
-      "en": "the present tense",
-      "translit": "il-haadir / il-mudaari3",
-      "ar": "الحاضر / المضارع",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-14",
-      "lesson": 2,
-      "en": "genitive",
-      "translit": "il-mudaaf ilayh",
-      "ar": "المضاف إليه",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-15",
-      "lesson": 2,
-      "en": "imperative form",
-      "translit": "siighat il-'amr",
-      "ar": "صيغة الأمر",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-16",
-      "lesson": 2,
-      "en": "match the following",
-      "translit": "qaabil maa yalii",
-      "ar": "قابل ما يلي",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-17",
-      "lesson": 2,
-      "en": "verb conjugation",
-      "translit": "tasriif il-'af3aal",
-      "ar": "تصريف الأفعال",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-18",
-      "lesson": 2,
-      "en": "form",
-      "translit": "siigha",
-      "ar": "صيغة",
-      "tier": "extra"
-    },
-    {
       "id": "extra-19",
       "lesson": 2,
       "en": "by God",
@@ -2394,51 +2178,11 @@
       "tier": "extra"
     },
     {
-      "id": "extra-21",
-      "lesson": 3,
-      "en": "participle",
-      "translit": "ism il-faa3il",
-      "ar": "إسم الفاعل",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-22",
-      "lesson": 3,
-      "en": "relative pronoun",
-      "translit": "ism il-mawsuul",
-      "ar": "إسم الموصول",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-23",
-      "lesson": 3,
-      "en": "the use of",
-      "translit": "istikhdaam",
-      "ar": "إستخدام",
-      "tier": "extra"
-    },
-    {
       "id": "extra-24",
       "lesson": 3,
       "en": "identity card",
       "translit": "bitaaqa shakhsiyya",
       "ar": "بطاقة شخصيّة",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-25",
-      "lesson": 3,
-      "en": "possessive pronouns",
-      "translit": "damaa'ir il-mulkiyya",
-      "ar": "ضمائر الملكيّة",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-26",
-      "lesson": 3,
-      "en": "place preposition",
-      "translit": "dharf il-makaan",
-      "ar": "ظرف المكان",
       "tier": "extra"
     },
     {
@@ -2458,22 +2202,6 @@
       "tier": "extra"
     },
     {
-      "id": "extra-29",
-      "lesson": 3,
-      "en": "recognise / identify",
-      "translit": "it-ta3arruf",
-      "ar": "التّعرُّف على",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-30",
-      "lesson": 3,
-      "en": "define",
-      "translit": "tahdiid",
-      "ar": "تحديد",
-      "tier": "extra"
-    },
-    {
       "id": "extra-31",
       "lesson": 3,
       "en": "now - standard form",
@@ -2482,99 +2210,11 @@
       "tier": "extra"
     },
     {
-      "id": "extra-32",
-      "lesson": 3,
-      "en": "imperative",
-      "translit": "il-'amr",
-      "ar": "الأمر",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-33",
-      "lesson": 3,
-      "en": "referring to people",
-      "translit": "il-3aaqil",
-      "ar": "العاقل",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-34",
-      "lesson": 3,
-      "en": "pronouns",
-      "translit": "damaa'ir",
-      "ar": "ضمائر",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-35",
-      "lesson": 3,
-      "en": "distinction between near and far",
-      "translit": "it-tamyiiz bayn il-qariib wil-b3iid",
-      "ar": "التمييز بين القريب والبعيد",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-36",
-      "lesson": 3,
-      "en": "continents",
-      "translit": "il-qaarraat",
-      "ar": "القارّات",
-      "tier": "extra"
-    },
-    {
       "id": "extra-37",
       "lesson": 3,
       "en": "regions",
       "translit": "il-manaatiq",
       "ar": "المناطق",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-38",
-      "lesson": 3,
-      "en": "referring to animals and things",
-      "translit": "ghayr il-3aaqil",
-      "ar": "غير العاقل",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-39",
-      "lesson": 3,
-      "en": "action plan",
-      "translit": "khittat 3amal",
-      "ar": "خطّة عمل",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-40",
-      "lesson": 3,
-      "en": "vocabulary",
-      "translit": "mufradaat",
-      "ar": "مفردات",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-41",
-      "lesson": 3,
-      "en": "review",
-      "translit": "muraaja3a",
-      "ar": "مراجعة",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-42",
-      "lesson": 3,
-      "en": "sample",
-      "translit": "namuuzaj",
-      "ar": "نموذج",
-      "tier": "extra"
-    },
-    {
-      "id": "extra-43",
-      "lesson": 3,
-      "en": "exercises",
-      "translit": "tamaariin",
-      "ar": "تمارين",
       "tier": "extra"
     },
     {

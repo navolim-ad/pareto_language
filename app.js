@@ -4,8 +4,8 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 // Bump together with the service worker cache version on each release.
 // When WHATSNEW_TEXT is non-null, users who haven't seen this version get a
 // one-time banner on the home screen.
-const APP_VERSION = 55;
-const WHATSNEW_TEXT = 'New: more Berlitz verbs, a quick plural drill, and Arabic listening after each answer.';
+const APP_VERSION = 56;
+const WHATSNEW_TEXT = 'New: everyday Arabic and side-by-side verb forms without pronoun giveaways.';
 const LANG_LABELS = {
   en: 'English',
   es: 'Español',
@@ -3749,7 +3749,14 @@ function sprintCardCount() {
 function sprintStats() {
   const progress = loadSprintProgress();
   const total = sprintCardCount();
-  const entries = Object.values(progress.cards);
+  const { vocabulary = [], expressions = [] } = state.glossaryData || {};
+  const active = new Set([
+    ...vocabulary.map(entry => `sprint:vocab:${entry.id}`),
+    ...expressions.map(entry => `sprint:expression:${entry.id}`),
+  ]);
+  const entries = Object.entries(progress.cards)
+    .filter(([key]) => !/^sprint:(vocab|expression):/.test(key) || active.has(key))
+    .map(([, card]) => card);
   const reliable = entries.filter(card => (card.level || 0) >= 3).length;
   const seen = entries.length;
   const now = Date.now();
@@ -3925,6 +3932,46 @@ function sprintChoiceOptions(correct, candidates, mode) {
   return choices;
 }
 
+const COURSE_GENDER_PARTNER = {
+  'you (man)': 'you (woman)', 'you (woman)': 'you (man)',
+  he: 'she', she: 'he',
+  'man speaking': 'woman speaking', 'woman speaking': 'man speaking',
+};
+const COURSE_PLURAL_PEOPLE = new Set(['we', 'you (plural)', 'they']);
+
+function courseVerbAnswers(verbs, keyPrefix) {
+  return verbs.map(verb => ({
+    verb,
+    answers: verb.forms.map((form, i) => ({
+      ...courseAnswer(`${keyPrefix}:${verb.id}:${i}`, form, `${form.en} (${form.person})`),
+      person: form.person,
+      displayAr: form.ar.replace(/^\S+\s+/, ''),
+      displayTranslit: form.translit.replace(/^\S+\s+/, ''),
+    })),
+  }));
+}
+
+function courseVerbContrast(answer, forms, allAnswers) {
+  const partner = forms.find(candidate => candidate.person === COURSE_GENDER_PARTNER[answer.person]);
+  const sameForm = candidate => candidate.displayTranslit === answer.displayTranslit;
+  // If both people use the same form, test the word instead of showing
+  // two indistinguishable choices.
+  if (partner && !sameForm(partner)) {
+    const choices = [answer, partner];
+    shuffle(choices);
+    return { choices };
+  }
+  const candidates = COURSE_PLURAL_PEOPLE.has(answer.person)
+    ? forms.filter(candidate => COURSE_PLURAL_PEOPLE.has(candidate.person))
+    : allAnswers.filter(candidate => candidate.person === answer.person);
+  const distinct = [...new Map(candidates.filter(candidate => !sameForm(candidate))
+    .map(candidate => [candidate.displayTranslit, candidate])).values()];
+  shuffle(distinct);
+  const choices = [answer, ...distinct.slice(0, 3)];
+  shuffle(choices);
+  return { choices, sharedForm: !!partner };
+}
+
 function buildLevelOnePool() {
   const glossary = state.glossaryData;
   const course = state.courseData;
@@ -3945,7 +3992,7 @@ function buildLevelOnePool() {
       sprintKey: answer.id,
       key: answer.id,
       priority: entry.tier === 'core' ? 0 : 1,
-      label: `Glossary · Lesson ${entry.lesson}`,
+      label: 'Everyday words',
       question: recognition ? 'What does this mean?' : entry.en,
       promptArabic: recognition ? entry.ar : '',
       promptTranslit: recognition ? entry.translit : '',
@@ -3962,11 +4009,11 @@ function buildLevelOnePool() {
     const build = Math.random() < 0.55;
     items.push(build ? {
       kind: 'build', topic: 'phrases', sprintType: 'expression', sprintKey: answer.id,
-      key: answer.id, priority: 0, label: `Useful expression · Lesson ${entry.lesson}`,
+      key: answer.id, priority: 0, label: 'Useful expression',
       question: entry.en, answer,
     } : {
       kind: 'choice', topic: 'phrases', sprintType: 'expression', sprintKey: answer.id,
-      key: answer.id, priority: 0, label: `Useful expression · Lesson ${entry.lesson}`,
+      key: answer.id, priority: 0, label: 'Useful expression',
       question: 'What does this expression mean?', promptArabic: entry.ar,
       promptTranslit: entry.translit, optionMode: 'english', answer,
       options: sprintChoiceOptions(answer, expressionAnswers, 'english'),
@@ -3982,27 +4029,30 @@ function buildLevelOnePool() {
       en: `${verb.en} - to a woman`, ar: verb.feminine.ar, translit: verb.feminine.translit,
     }));
   }
-  imperativeAnswers.forEach(answer => {
+  imperativeAnswers.forEach((answer, index) => {
+    const partner = imperativeAnswers[index ^ 1];
+    const same = answer.translit === partner.translit;
+    const options = same ? sprintChoiceOptions(answer,
+      imperativeAnswers.filter((_, i) => i % 2 === index % 2), 'arabic') : [answer, partner];
+    if (!same) shuffle(options);
     items.push({
       kind: 'choice', topic: 'verbs', sprintType: 'imperative', sprintKey: answer.id,
-      key: answer.id, priority: 0, label: 'Imperative verb',
+      key: answer.id, priority: 0, label: 'Say it to someone',
       question: answer.en, optionMode: 'arabic', answer,
-      options: sprintChoiceOptions(answer, imperativeAnswers, 'arabic'),
+      options, sharedForm: same,
     });
   });
 
-  for (const verb of course.verbs) {
-    const answers = verb.forms.map((form, index) =>
-      courseAnswer(`sprint:verb:${verb.id}:${index}`, form, `${form.en} (${form.person})`));
-    verb.forms.forEach((form, index) => {
-      const answer = answers[index];
+  const verbEntries = courseVerbAnswers(course.verbs, 'sprint:verb');
+  const allVerbs = verbEntries.flatMap(({ answers }) => answers);
+  for (const { verb, answers } of verbEntries) {
+    answers.forEach(answer => {
+      const contrast = courseVerbContrast(answer, answers, allVerbs);
       items.push({
         kind: 'choice', topic: 'verbs', sprintType: 'verb', sprintKey: answer.id,
         key: answer.id, priority: 0, label: verb.type === 'ongoing' ? 'Happening now' : 'Pick the right verb form',
-        question: `${form.en} (${form.person})`, optionMode: 'arabic', answer,
-        options: sprintChoiceOptions(answer, answers.length > 2 ? answers : [...answers, ...course.verbs
-          .filter(other => other.id !== verb.id && other.type === 'ongoing')
-          .flatMap(other => other.forms.map((f, i) => courseAnswer(`sprint:verb:${other.id}:${i}`, f)))], 'arabic'),
+        question: answer.choiceText, optionMode: 'arabic', answer,
+        options: contrast.choices, sharedForm: contrast.sharedForm,
       });
     });
   }
@@ -4148,29 +4198,24 @@ function buildCoursePool(topic) {
   const data = state.courseData;
   const pools = { verbs: [], numbers: [], time: [], weekdays: [], phrases: [] };
 
-  const pluralPeople = new Set(['we', 'you (plural)', 'they']);
-  const ongoingAnswers = data.verbs.filter(verb => verb.type === 'ongoing').flatMap(verb =>
-    verb.forms.map((form, i) => courseAnswer(`verb:${verb.id}:${i}`, form, `${form.en} (${form.person})`)));
-  for (const verb of data.verbs) {
-    const answers = verb.forms.map((form, i) =>
-      courseAnswer(`verb:${verb.id}:${i}`, form, `${form.en} (${form.person})`));
-    verb.forms.forEach((form, i) => {
-      const answer = answers[i];
-      const plural = pluralPeople.has(form.person);
+  const verbEntries = courseVerbAnswers(data.verbs, 'verb');
+  const allVerbs = verbEntries.flatMap(({ answers }) => answers);
+  for (const { verb, answers } of verbEntries) {
+    answers.forEach(answer => {
+      const plural = COURSE_PLURAL_PEOPLE.has(answer.person);
       const ongoing = verb.type === 'ongoing';
-      const options = ongoing
-        ? sprintChoiceOptions(answer, [...answers, ...ongoingAnswers.filter(a => a.en !== answer.en)], 'arabic')
-        : sprintChoiceOptions(answer, answers, 'arabic');
+      const contrast = courseVerbContrast(answer, answers, allVerbs);
       pools.verbs.push({
         kind: 'choice', topic: 'verbs', plural,
         label: ongoing ? 'Happening now' : plural ? 'Plural verb form' : 'Pick the right verb form',
-        question: answer.choiceText, optionMode: 'arabic', answer, options,
+        question: answer.choiceText, optionMode: 'arabic', answer,
+        options: contrast.choices, sharedForm: contrast.sharedForm,
       });
-      if (!ongoing) pools.verbs.push({
+      if (plural) pools.verbs.push({
         kind: 'choice', topic: 'verbs', plural, label: 'Recognise the verb form',
-        question: 'What does this form mean?', promptArabic: form.ar,
-        promptTranslit: form.translit, optionMode: 'english', answer,
-        options: courseChoiceOptions(answer, answers),
+        question: 'Who is doing it?', promptArabic: answer.displayAr,
+        promptTranslit: answer.displayTranslit, optionMode: 'english', answer,
+        options: courseChoiceOptions(answer, answers.filter(a => COURSE_PLURAL_PEOPLE.has(a.person))),
       });
     });
   }
@@ -4416,8 +4461,8 @@ function renderCourseChoices(item) {
     btn.className = 'course-option';
     btn.dataset.id = option.id;
     if (item.optionMode === 'arabic') {
-      btn.innerHTML = `<span class="course-option-translit">${option.translit}</span>` +
-        `<span class="course-option-arabic" dir="rtl">${option.ar}</span>`;
+      btn.innerHTML = `<span class="course-option-translit">${option.displayTranslit ?? option.translit}</span>` +
+        `<span class="course-option-arabic" dir="rtl">${option.displayAr ?? option.ar}</span>`;
     } else {
       btn.textContent = option.choiceText;
     }
@@ -4522,7 +4567,9 @@ function showCourseFeedback(item, correct) {
   document.getElementById('course-feedback-mark').textContent = correct ? 'Correct' : 'Not quite. This is the course form:';
   document.getElementById('course-feedback-arabic').textContent = item.answer.ar;
   document.getElementById('course-feedback-translit').textContent = item.answer.translit;
-  document.getElementById('course-feedback-english').textContent = item.answer.en;
+  document.getElementById('course-feedback-english').textContent = item.sharedForm
+    ? `${item.answer.en} · Same verb form for both.`
+    : item.answer.en;
   const listen = document.getElementById('course-listen');
   listen.classList.toggle('hidden', !item.answer.ar || !canSpeak('ar'));
   listen.onclick = () => speak(item.answer.ar, 'ar', {
