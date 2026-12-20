@@ -9,9 +9,11 @@
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="apple-touch-icon" href="icons/icon.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="daily.css">
 </head>
 <body>
   <main id="app">
+    <section class="screen hidden" id="screen-daily" aria-label="Spoken Arabic"></section>
 
     <!-- Setup screen (first run) -->
     <section id="screen-setup" class="screen">
@@ -130,6 +132,7 @@
           <button id="open-settings" class="icon-btn" aria-label="Settings">⚙</button>
         </header>
 
+        <button class="hidden daily-link" id="resume-daily">← Today’s spoken Arabic</button>
         <p class="home-welcome" id="home-welcome"></p>
 
         <div id="whatsnew-banner" class="whatsnew-banner hidden" role="button" tabindex="0">
@@ -229,18 +232,12 @@
           <button id="course-close" class="icon-btn" aria-label="Close">✕</button>
         </header>
 
-        <div class="course-intro-card">
-          <div class="course-intro-icon">🎯</div>
-          <div>
-            <b>Practise the patterns, not just the words.</b>
-            <p>Spoken forms from your book, with transliteration and Arabic together. No Arabic typing and no pronunciation scoring.</p>
-          </div>
-        </div>
+        <button class="daily-link" id="course-daily">← Today’s spoken Arabic</button>
 
         <div class="sprint-card" id="sprint-card">
           <div class="sprint-card-top">
             <div>
-              <span class="muted small">LEVEL 1 COMPLETION</span>
+              <span class="muted small">EXTENDED PRACTICE</span>
               <h3>Glossary, phrases and verbs</h3>
             </div>
             <div class="sprint-percent" id="sprint-percent">0%</div>
@@ -813,6 +810,7 @@
 
   </main>
 
+  <script src="daily.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

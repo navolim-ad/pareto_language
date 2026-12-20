@@ -1,9 +1,14 @@
-const CACHE = 'pareto-v56';
+const CACHE = 'pareto-v57';
 const SHELL = [
   './',
   './index.html',
   './style.css',
   './app.js',
+  './daily.js',
+  './daily.css',
+  './data/berlitz-course.json',
+  './data/level1-glossary.json',
+  './data/words.json',
   './manifest.webmanifest',
   './icons/icon.svg',
 ];
@@ -28,8 +33,10 @@ self.addEventListener('fetch', e => {
     e.respondWith(
       fetch(e.request)
         .then(resp => {
-          const copy = resp.clone();
-          caches.open(CACHE).then(c => c.put(e.request, copy));
+          if (resp.ok) {
+            const copy = resp.clone();
+            caches.open(CACHE).then(c => c.put(e.request, copy));
+          }
           return resp;
         })
         .catch(() => caches.match(e.request))

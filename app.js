@@ -4,8 +4,8 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 // Bump together with the service worker cache version on each release.
 // When WHATSNEW_TEXT is non-null, users who haven't seen this version get a
 // one-time banner on the home screen.
-const APP_VERSION = 56;
-const WHATSNEW_TEXT = 'New: everyday Arabic and side-by-side verb forms without pronoun giveaways.';
+const APP_VERSION = 57;
+const WHATSNEW_TEXT = null;
 const LANG_LABELS = {
   en: 'English',
   es: 'Español',
@@ -937,6 +937,7 @@ function renderHome() {
   if (courseCard) {
     const available = !!state.courseData && state.settings.source === 'en' && state.settings.target === 'ar';
     courseCard.classList.toggle('hidden', !available);
+    document.getElementById('resume-daily').classList.toggle('hidden', !available);
     if (available) {
       const p = loadCourseProgress();
       document.getElementById('course-home-sub').textContent = p.attempts
@@ -3890,7 +3891,7 @@ function renderSprintCard() {
   document.getElementById('sprint-stats').textContent =
     `${stats.reliable} reliable · ${stats.seen} seen · ${stats.total - stats.seen} not yet tested`;
   const button = document.getElementById('sprint-continue');
-  button.textContent = stats.seen ? 'Continue daily practice' : 'Start daily practice';
+  button.textContent = 'Practise 30 cards';
   document.getElementById('sprint-note').textContent = stats.review
     ? `${stats.review} item${stats.review === 1 ? '' : 's'} need review. They will come first.`
     : 'Thirty adaptive questions. Missed material returns automatically.';
@@ -4102,7 +4103,7 @@ function startLevelOneSprint() {
     const cardB = progress.cards[b.sprintKey];
     return (cardB.misses || 0) - (cardA.misses || 0) || (cardA.due || 0) - (cardB.due || 0);
   });
-  const reviewItems = due.slice(0, 8);
+  const reviewItems = due.slice(0, 30);
   const selectedKeys = new Set(reviewItems.map(item => item.sprintKey));
   const unseen = pool.filter(item => !progress.cards[item.sprintKey] && !selectedKeys.has(item.sprintKey));
   const newItems = balancedSprintPick(unseen, 30 - reviewItems.length);
@@ -4668,7 +4669,11 @@ function initSetup() {
     saveSettings();
     loadProgress();
     loadDaily();
-    show('screen-onboarding');
+    if (DailyArabic.available()) {
+      state.settings.onboarded = true;
+      saveSettings();
+      DailyArabic.home();
+    } else show('screen-onboarding');
   });
 }
 
@@ -4677,6 +4682,7 @@ function initOnboarding() {
   document.getElementById('onboarding-done').addEventListener('click', () => {
     state.settings.onboarded = true;
     saveSettings();
+    if (DailyArabic.available()) return DailyArabic.home();
     renderHome();
     show('screen-home');
   });
@@ -4864,6 +4870,7 @@ async function init() {
   }
 
   state.settings = loadSettings();
+  DailyArabic.init();
   initOnboarding();
   if (!state.settings) {
     initSetup();
@@ -4871,7 +4878,9 @@ async function init() {
   } else {
     loadProgress();
     loadDaily();
-    if (!state.settings.onboarded) {
+    if (DailyArabic.available()) {
+      DailyArabic.home();
+    } else if (!state.settings.onboarded) {
       show('screen-onboarding');
     } else {
       renderHome();
@@ -4885,6 +4894,7 @@ async function init() {
   document.getElementById('start-review').addEventListener('click', () => startSession(null, null, { reviewOnly: true }));
   document.getElementById('open-course').addEventListener('click', openCourseScreen);
   document.getElementById('course-close').addEventListener('click', () => {
+    if (DailyArabic.available()) return DailyArabic.home();
     renderHome();
     show('screen-home');
   });
