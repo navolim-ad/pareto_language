@@ -61,6 +61,46 @@
 .da-tile span {display:block;font-size:16px;font-weight:500;line-height:1.25;margin-top:5px}
 .da-wrap .da-tile+.da-tile {background:#fce5d9;color:#713f2e}
 .da-wrap .da-sound {border:1.5px solid #a8c7bd;color:#075d56;background:#e7f4eb;font-size:17px}
+.da-wrap .da-visual {display:flex;align-items:center;justify-content:center;gap:10px;background:#ffe4a8;color:#553d18;font-size:17px}
+.da-visual span {font-size:24px}
+.da-art {display:block;width:100%;max-width:210px;height:auto;overflow:visible}
+.da-media {display:grid;justify-items:center;flex:none;width:94px;gap:3px}
+.da-media .da-audio {margin:0;padding:5px 8px}
+.da-scene .da-art {width:78px;flex:none}
+.da-scene>b {flex:1}
+.da-cue .da-art,.da-success .da-art {max-height:120px}
+.da-wrap .da-cue .da-link {min-height:44px}
+@media(prefers-reduced-motion:no-preference) {
+  .da-art .opening,.da-art .closing {transform-origin:52px 45px}
+  .da-art .opening {animation:da-door-open 1.25s ease-in-out}
+  .da-art .closing {animation:da-door-close 1.25s ease-in-out}
+  .da-art .minute {transform-origin:86px 46px;animation:da-clock 1.05s ease-out}
+  .da-art .wave {transform-origin:89px 89px;animation:da-wave .64s ease-in-out 3}
+  .da-art .pulse {transform-origin:86px 45px;animation:da-pulse .85s ease 2}
+  .da-art .ride {animation:da-ride 1.4s ease-out}
+  .da-art .outward {animation:da-outward 1.1s ease-out 2}
+  .da-art .homeward {animation:da-outward 1.1s ease-out reverse 2}
+  .da-art .stride {transform-origin:78px 55px;animation:da-stride .7s ease-in-out 3}
+  @keyframes da-outward {from {transform:translateX(-10px)} to {transform:translateX(10px)}}
+  @keyframes da-stride {50% {transform:scaleX(-1)}}
+  .da-art .takeoff {animation:da-flight 1.5s ease-out}
+  .da-art .enter {animation:da-enter 1.2s ease-out 2}
+  .da-art .pop {animation:da-dot .25s backwards ease-out}
+  @keyframes da-door-open {from {transform:scaleX(3.47)}}
+  @keyframes da-door-close {from {transform:scaleX(.29)}}
+  @keyframes da-clock {from {transform:rotate(var(--start))}}
+  @keyframes da-wave {25% {transform:rotate(-13deg)} 75% {transform:rotate(13deg)}}
+  @keyframes da-pulse {50% {transform:scale(1.12)}}
+  @keyframes da-ride {from {transform:translateX(-18px)} 75% {transform:translateX(6px)}}
+  @keyframes da-flight {from {transform:translate(-14px,20px)}}
+  @keyframes da-enter {from {transform:translateY(16px);opacity:.25}}
+  @keyframes da-dot {from {opacity:0;transform:translateY(-6px)}}
+}
+@media(max-height:700px) {
+  .da-media {width:82px}
+  .da-media .da-art {max-height:40px}
+  .da-cue .da-art {max-height:86px}
+}
 .da-head {margin-bottom:-11px}
 .da-stats,.da-grades {display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
 .da-panel,.da-scenes,.da-stats,.da-task {

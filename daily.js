@@ -96,6 +96,8 @@ const DailyArabic = (() => {
     pack('🌙','Good evening','evening e2-07 g1-077','- - shuk|ran');
     pack('🤝','How are you?','how g2-108 e2-05','- bi-|khayr -');
     pack('🗺️','Where are you from?','from-where from-serbia from-australia','- - -');
+    // Append only. Saved rounds refer to pack positions.
+    pack('🕰️','Quarter past, half past, quarter to','2:15 2:30 2:45','- - -');
     const replies = {
       morning:['e2-09','Give the usual morning reply.'],
       evening:['e2-07','Give the usual evening reply.'],
@@ -108,6 +110,73 @@ const DailyArabic = (() => {
       const [line,target]=set.bonus;
       if (!item(line)?.word.replace(/[?!]/g,'').split(' ').includes(item(target).word)) set.bonus=null;
     }
+  }
+
+  // Visual cues are shared by the word cards and picture quiz. Shapes stay
+  // legible at rest when the device requests reduced motion.
+  const art = {
+    'g1-054':`<g class="wave"><path fill="#ffb96a" d="M75 76 52 54Q44 45 53 41L69 50 57 20Q56 13 63 13L79 43 76 10Q79 3 85 8L91 41 94 14Q100 8 104 15L104 45 112 28Q120 23 122 32L118 61Q115 75 104 82L104 89H75Z"/>
+      <path d="M69 50Q88 54 86 69"/></g><path d="M41 17Q30 26 33 39M49 24Q42 30 44 34M130 47Q132 57 126 63"/>`,
+    'g1-077':`<g class="pulse"><path fill="#fa806d" d="M86 80C63 64 35 49 46 25Q63 4 86 26Q109 4 126 25C137 49 109 64 86 80Z"/></g>
+      <path d="M32 13V29M24 21H40M143 60V78M134 69H152" stroke="#de8535"/>`,
+    'g2-094':`<path fill="#fff" d="M25 38Q25 12 50 12H125Q150 12 150 38V46Q150 70 125 70H73L48 86V70Q25 70 25 46Z"/>
+      <g class="pulse" fill="#146b64"><circle cx="67" cy="42" r="4"/><circle cx="87" cy="42" r="4"/><circle cx="107" cy="42" r="4"/></g>`,
+    'g2-127':`<rect x="25" y="59" width="122" height="9" rx="2" fill="#ffc56f"/><path d="M33 70V86M139 70V86M77 48V58M61 58H93"/>
+      <rect x="40" y="12" width="75" height="36" rx="4" fill="#93dacf"/><path d="M52 25H74M52 34H91" stroke="white"/>
+      <path fill="#ff8666" d="M123 58V40H138V58Z"/><path d="M138 43Q152 45 138 54"/>`,
+    'g3-170':`<path fill="#ffedc3" d="M44 41H128V84H44Z"/><path fill="#ef876e" d="M30 45L86 6 142 45Z"/>
+      <path d="M75 83V55H96V83" fill="#1c827b"/><path d="M54 57H65V67H54ZM106 57H117V67H106Z" fill="#88cac6"/>`,
+    'g1-047':`<path fill="#feb868" d="M25 20H147V83Q104 74 86 84Q53 74 25 83Z"/>
+      <path fill="white" d="M86 23Q105 8 140 13V73Q108 67 86 81Q64 67 32 73V13Q67 8 86 23V81"/>
+      <path stroke="#4a938a" d="M43 30L73 34M43 42L73 46M43 54L62 57M99 34L128 30M99 46L128 42"/>`,
+    'g3-213':`<g class="ride"><path fill="#ff9b68" d="M25 68V48L44 44 61 22H108L125 44 146 50V68Z"/>
+      <path fill="#d8f1ed" d="M54 43L66 28H105L115 43ZM84 28V43"/><path d="M135 54H143" stroke="white"/>
+      <circle cx="51" cy="68" r="11" fill="#fff"/><circle cx="120" cy="68" r="11" fill="#fff"/></g>`,
+    'g3-166':`<g class="ride"><rect fill="#ffd171" x="21" y="13" width="130" height="56" rx="9"/>
+      <path d="M31 23H111V45H31ZM121 23H151V45H121ZM51 23V45M71 23V45M91 23V45" fill="#d1f1fb"/>
+      <circle cx="46" cy="69" r="10" fill="white"/><circle cx="125" cy="69" r="10" fill="white"/></g>`,
+    'g3-192':`<path fill="#fff" d="M20 80V54H91V80ZM102 80L96 38H120L116 80ZM88 38L84 24H133L129 38Z"/>
+      <path d="M32 65H78M107 24V12"/><path class="takeoff" d="M22 31L35 36 67 19 73 12 63 12 51 18 29 12 23 16 40 25 33 30 24 25Z" fill="#ff9f69"/>`,
+  };
+  function picture(id) {
+    let shape=art[id];
+    if (['go/I','return/I','walk/I'].includes(id)) {
+      const person=`<circle cx="86" cy="22" r="9" fill="#ffbf72"/>
+        <path d="M83 37L77 55" stroke="#11796d" stroke-width="13"/>
+        <path class="stride" d="M78 55L94 65 99 81M78 55L68 75 53 75" stroke-width="6"/>
+        <path d="M66 54L71 41 81 38 93 50 106 47" stroke-width="5"/>`;
+      shape=id==='walk/I' ? `<path d="M33 83H138M24 47H49M32 56H49" stroke="#609c92"/>${person}` :
+        `<path fill="#ffcf81" d="M10 45L36 23 62 45H57V80H15V45Z"/><path fill="white" d="M28 80V57H43V80"/>
+        <g class="${id==='go/I'?'outward':'homeward'}"><path d="M76 49H154M${id==='go/I'?'140 35L154 49 140 63':'90 35L76 49 90 63'}" stroke="#11796d" stroke-width="7"/></g>`;
+    }
+    if(/^n\d+$/.test(id)) {
+      const n=Number(id.slice(1));
+      const cols=n<=6?3:4, rows=Math.ceil(n/cols);
+      shape=Array.from({length:n},(_,i)=>{
+        const x=86+(i%cols-(Math.min(n,cols)-1)/2)*29;
+        const y=46+(Math.floor(i/cols)-(rows-1)/2)*27;
+        return `<circle class="pop" style="animation-delay:${i*65}ms" cx="${x}" cy="${y}" r="10" fill="${i%2?'#ffbc60':'#4cc3af'}"/>`;
+      }).join('');
+    }
+    if(['2:15','2:30','2:45'].includes(id)) {
+      const minute=Number(id.slice(2));
+      shape=`<circle cx="86" cy="46" r="41" fill="#fff"/>
+        ${Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30} 86 46)" d="M86 11v4"/>`).join('')}
+        <path transform="rotate(${60+minute/2} 86 46)" d="M86 46V24" stroke-width="6"/>
+        <g transform="rotate(${minute*6} 86 46)"><path class="minute" style="--start:-${minute*6}deg" stroke="#d95836" stroke-width="4" d="M86 46V15"/></g>
+        <circle cx="86" cy="46" r="3" fill="#183c43"/>`;
+    }
+    if(['open/I','close/I','enter/I'].includes(id)) {
+      const closed=id==='close/I';
+      shape=`<path d="M51 85V8H119V85H51Z" fill="#fff6d5"/>
+        <g class="${closed?'closing':'opening'}"><rect x="52" y="9" width="${closed?66:19}" height="75" fill="#60beac"/>
+        <circle cx="${closed?107:64}" cy="49" r="3" fill="#ffce68"/></g>
+        ${id==='enter/I'?'<path class="enter" d="M85 72V29M73 41L85 29 97 41" stroke="#135958" stroke-width="6"/>':''}`;
+    }
+    if(!shape) return '';
+    return `<svg class="da-art" aria-hidden="true" viewBox="0 0 172 92">
+      <ellipse cx="86" cy="84" rx="65" ry="5" fill="#135958" opacity=".12"/>
+      <g stroke="#183f45" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">${shape}</g></svg>`;
   }
 
   function streak() {
@@ -123,16 +192,18 @@ const DailyArabic = (() => {
     return Object.keys(history.words).filter(id=>item(id) && stat(id).due<=day())
       .sort((a,b)=>stat(a).due-stat(b).due || stat(b).misses-stat(a).misses);
   }
+  function reviewIndex(due) {
+    return packs.findIndex(p=>p.words.includes(due[0]));
+  }
   function recommend() {
-    const due=dueWords();
     const ids = packs.map((_,i)=>i);
     const unseen = ids.filter(i=>!history.rounds[i]);
-    // Start from familiar material, including on class days. A missed item takes priority.
-    if (due.length) {
-      const relevant=ids.filter(i=>packs[i].words.includes(due[0]));
-      if (relevant.length) return relevant.sort((a,b)=>packs[b].words.filter(id=>due.includes(id)).length-packs[a].words.filter(id=>due.includes(id)).length)[0];
-    }
+    // Alternate consolidation and discovery when there is a backlog. A hard
+    // word follows the learner across topics without blocking new material.
+    const due=dueWords();
+    if (due.length>3 && !history.lastReview && reviewIndex(due)>=0) return reviewIndex(due);
     if (unseen.length) return unseen[0];
+    if (due.length && reviewIndex(due)>=0) return reviewIndex(due);
     return ids.sort((a,b)=>history.rounds[a]-history.rounds[b])[0];
   }
   function display(html,scroll=true) {
@@ -151,12 +222,12 @@ const DailyArabic = (() => {
     const index=pending?.index ?? recommend(), set=packs[index];
     const due=dueWords();
     const practice=pending?'Resume round':history.rounds[index]?'Play again':'Start playing';
-    const lead=pending?'Your place is saved':set.words.map(id=>item(id).word).join('  ·  ');
+    const lead=pending?'Your place is saved':due.length?'Start with a short review':set.words.map(id=>item(id).word).join('  ·  ');
     display(`
       <div class="da-row da-brand"><div><strong>Yalla<span>.</span></strong><div>Spoken Arabic</div></div>
         ${btn('classic','All courses ↗','link')}</div>
       <article class="da-hero">
-        <div class="da-kicker">${pending?'Continue':due.length?'Ready to revisit':'Three words · 3 min'}</div>
+        <div class="da-kicker">${pending?'Continue':due.length?'Review + practice':'Three words · 3 min'}</div>
         <h1>${set.title}</h1><p>${esc(lead)}</p>
         ${skyline}
         ${btn(pending?'resume':'daily',practice+arrow,'start')}
@@ -165,6 +236,7 @@ const DailyArabic = (() => {
         ${btn('quick','<b>Quick match</b><span>3 pairs · 1 min</span>','tile')}
         ${btn('drills','<b>Class drills</b><span>Verbs, time & more</span>','tile')}
       </div>
+      ${btn('visual','<span>☀</span> Picture play · pick a scene '+arrow,'visual')}
       ${canSpeak('ar')?btn('listen','▶ &nbsp; Listen & pick · 3 words','sound'):''}
       <div class="da-row da-head"><h2>My progress</h2>${btn('progress','Details ›','link')}</div>
       <div class="da-stats">
@@ -192,9 +264,10 @@ const DailyArabic = (() => {
     display(`${btn('home','← Today','link')}
       <h1>Your word collection</h1>
       <div class="da-panel"><h2>${ids.filter(id=>stat(id).level>=3).length} strong · ${ids.length} practised</h2>
-      <p>A word gets stronger when you pick or build it correctly without help on different days. Missed words come back tomorrow.</p>
+      <p>First learn the word, then recognise it on two later days before seeing the answer. Missed words come back for review.</p>
+      <p>${history.reviewed?.[day()]?.length || 0} right before a reminder today</p>
       <p>One missed day keeps your streak alive.</p></div>
-      ${due.length?btn('daily','Review a set '+arrow,'primary'):''}
+      ${due.length?btn('review','Review up to three '+arrow,'primary'):''}
       <h2>Last seven days</h2>
       <div class="da-panel">${Array.from({length:7},(_,i)=>{
         const n=day()-i;
@@ -207,17 +280,25 @@ const DailyArabic = (() => {
       ).join(''):'Play your first set to start collecting words.'}</div>`);
   }
 
-  function start(index,mode) {
+  function start(index,mode,warmup=false) {
     const words=packs[index].words;
-    const tasks=[{kind:'meet'}];
-    if(mode!=='listen') {
+    const tasks=[];
+    if(warmup || mode==='review') {
+      for(const id of dueWords().slice(0,3)) {
+        const source=packs.find(p=>p.words.includes(id));
+        if(source) tasks.push({kind:'review',id,pool:source.words});
+      }
+      if(!tasks.length && mode==='review') return home();
+    }
+    if(mode!=='review') tasks.push({kind:'meet'});
+    if(mode!=='listen' && mode!=='review' && mode!=='picture') {
       const left=choices(words),right=choices(words);
       if(left.every((id,i)=>id===right[i])) right.push(right.shift());
       tasks.push({kind:'match',left,right,matched:[]});
     }
-    if(mode!=='quick') {
-      for (const id of choices(words)) tasks.push({kind:mode==='listen'?'listen':'pick',id});
-      if(mode!=='listen') {
+    if(mode!=='quick' && mode!=='review') {
+      for (const id of choices(words)) tasks.push({kind:mode==='listen'?'listen':mode==='picture'?'picture':'pick',id});
+      if(mode==='daily') {
         for (const id of choices(words)) tasks.push({kind:item(id).parts?'build':'meaning',id});
       }
     }
@@ -237,7 +318,7 @@ const DailyArabic = (() => {
       t.tiles=choices(spare?[...original,spare]:original);
       t.picked=[];
     }
-    if(t.id) t.options=choices(set.words);
+    if(t.id) t.options=choices(t.pool || set.words);
     storeGame();
     render();
   }
@@ -248,13 +329,15 @@ const DailyArabic = (() => {
     if(s.mode==='daily' && !s.extension) {
       s.extension=true;
       for(const id of new Set([...s.missed,...s.helped])) {
-        s.tasks.push({kind:'pick',id,retry:true});
+        const pool=s.tasks.find(task=>task.kind==='review' && task.id===id)?.pool;
+        s.tasks.push({kind:'pick',id,retry:true,pool});
       }
-      if(!s.missed.length && !s.helped.length && set.bonus) {
+      const ready=set.words.every(id=>!s.missed.includes(id) && !s.helped.includes(id));
+      if(ready && set.bonus) {
         const [line,id]=set.bonus;
         s.tasks.push({kind:'gap',id,line});
       }
-      if(!s.missed.length && !s.helped.length && set.reply) {
+      if(ready && set.reply) {
         const [id,prompt]=set.reply;
         s.tasks.push({kind:'reply',id,prompt,cue:set.words[0]});
       }
@@ -280,15 +363,22 @@ const DailyArabic = (() => {
   function finish() {
     const s=session,set=packs[s.index];
     const practised=new Set(today());
+    const reviews=s.tasks.filter(t=>t.kind==='review');
+    const ids=new Set(reviews.map(t=>t.id));
+    if(s.mode!=='review') set.words.forEach(id=>ids.add(id));
+    const checks=reviews.filter(t=>!t.assisted).map(t=>t.id);
+    history.reviewed ||= {};
+    history.reviewed[day()]=[...new Set([...(history.reviewed[day()] || []),...checks])];
     let strengthened=0;
-    for(const id of set.words) {
+    for(const id of ids) {
       practised.add(id);
       const card=history.words[id] ||= {level:0,misses:0,due:day()+1};
       if(s.missed.includes(id) || s.helped.includes(id)) {
         card.misses++;
+        card.level=Math.min(card.level,1);
         card.lastMiss=day();
         card.due=day()+1;
-      } else if(s.mode==='daily' && s.hits.includes(id) && card.lastWin!==day() && card.lastMiss!==day()) {
+      } else if((checks.includes(id) || (s.mode==='daily' && !card.level && s.hits.includes(id))) && card.lastWin!==day() && card.lastMiss!==day()) {
         card.lastWin=day();
         card.level=Math.min(3,card.level+1);
         card.due=day()+[0,1,3,7][card.level];
@@ -297,18 +387,25 @@ const DailyArabic = (() => {
     }
     history.played[day()]=[...practised];
     if(s.mode==='daily') {
+      history.lastReview=!!history.rounds[s.index];
       history.rounds[s.index]=Date.now();
       delete history.game;
     }
     save();
+    if(s.mode==='review') return display(`<div class="da-kicker">Review complete</div>
+      <h1>${checks.length} of ${reviews.length} right before a reminder</h1>
+      ${deck({words:[...ids]},true)}
+      ${btn('home','Back to today','primary')}`);
     const extra=s.missed.length||s.helped.length;
     const score= set.words.filter(id=>!s.missed.includes(id)&&!s.helped.includes(id)).length;
     const nextIndex=recommend();
     display(`<div class="da-kicker">${set.icon} &nbsp; ${set.title}</div>
-      <h1>${s.mode==='quick'?'All three matched!':s.mode==='listen'?'Listening complete!':'Set complete!'}</h1>
-      <p>${score} of 3 without a slip or hint. ${extra?'The tricky ones come back tomorrow.':strengthened?'You strengthened '+strengthened+' of 3.':'Keep going when you’re ready.'}</p>
+      <h1>${s.mode==='quick'?'All three matched!':s.mode==='listen'?'Listening complete!':s.mode==='picture'?'Picture round complete!':'Set complete!'}</h1>
+      ${reviews.length?`<p>Review · ${checks.length} of ${reviews.length} right before a reminder.</p>`:''}
+      <p>${score} of 3 in this set without a slip or hint. ${extra?'The tricky ones come back for review.':strengthened?'You strengthened '+strengthened+(strengthened===1?' word.':' words.'):'Keep going when you’re ready.'}</p>
       ${deck(set,true)}
-      ${s.mode==='daily'?btn('set:'+nextIndex,'Next · '+packs[nextIndex].title+arrow,'primary'):''}
+      ${s.mode==='daily'?btn('daily','Next · '+packs[nextIndex].title+arrow,'primary'):''}
+      ${s.mode==='picture'?btn('visual','More pictures '+arrow,'primary'):''}
       ${btn('repeat','Play this set again','sound')}
       ${btn('home','Back to today','link')}`);
   }
@@ -317,7 +414,7 @@ const DailyArabic = (() => {
       const revisit=results && (session.missed.includes(id)||session.helped.includes(id));
       return `<div class="da-word color-${i}">
         <div><div class="da-english">${esc(item(id).en)}</div>${latin(id)}${script(id)}
-        ${revisit?'<small>Revisit tomorrow</small>':''}</div>${sound(id)}</div>`;
+        ${revisit?'<small>Revisit tomorrow</small>':''}</div><div class="da-media">${picture(id)}${sound(id)}</div></div>`;
     }).join('')}</div>`;
   }
   function match(t) {
@@ -386,6 +483,9 @@ const DailyArabic = (() => {
   function question(t) {
     const english=t.kind==='meaning'||t.kind==='listen';
     let title=`<small>Choose the Arabic word</small><h1>${esc(item(t.id).en)}</h1>`;
+    if(t.kind==='review') title=`<small>From an earlier round</small><h1>${esc(item(t.id).en)}</h1><small>Choose the Arabic word</small>`;
+    if(t.kind==='picture') title=`<small>Which one do you see?</small>${picture(t.id)}
+      ${btn('clue','English clue','link')}`;
     if(t.kind==='meaning') title=`<small>Choose the meaning</small><h1>${esc(item(t.id).word)}</h1>${script(t.id)}${sound(t.id)}`;
     if(t.kind==='listen') title=`<h1>What did you hear?</h1>${sound(t.id)}`;
     if(t.kind==='reply') title=`<small>They say</small>${latin(t.cue)}${sound(t.cue)}<b>${esc(t.prompt)}</b>`;
@@ -412,22 +512,24 @@ const DailyArabic = (() => {
   }
   function render() {
     const s=session,t=s.tasks[s.pos],set=packs[s.index];
-    const nav=`<div class="da-row">${btn('home','← Home','link')}<b>${set.icon} &nbsp;${set.title}</b></div>`;
-    const step=t.kind==='meet'?'Meet your three words':t.retry?'One more go':t.line||t.cue?'Optional bonus':'Round '+s.pos+' of '+(s.tasks.length-1);
+    const nav=`<div class="da-row">${btn('home','← Home','link')}<b>${t.kind==='review'?'Quick review':set.icon+' &nbsp;'+set.title}</b></div>`;
+    const total=s.tasks.filter(task=>task.kind!=='meet').length;
+    const current=s.tasks.slice(0,s.pos+1).filter(task=>task.kind!=='meet').length;
+    const step=t.kind==='meet'?'Meet your three words':t.retry?'One more go':t.line||t.cue?'Optional bonus':'Round '+current+' of '+total;
     let body='',actions='';
     if(t.kind==='meet') {
       body=deck(set);
-      actions=btn('next',(s.mode==='listen'?'Listen & pick':'Match the pairs')+arrow,'primary');
+      actions=btn('next',(s.mode==='listen'?'Listen & pick':s.mode==='picture'?'Play with pictures':'Match the pairs')+arrow,'primary');
     } else if(t.done && t.kind!=='match') {
       const id=t.line || t.id;
       body=`<div class="da-success"><div class="da-kicker">${t.assisted?'Got it ✓':s.chain>1 && !t.retry && !t.line?s.chain+' in a row!':'That’s right ✓'}</div>
-        <h1>${esc(item(id).en)}</h1>${latin(id)}${script(id)}${sound(id)}</div>`;
+        ${picture(id)}<h1>${esc(item(id).en)}</h1>${latin(id)}${script(id)}${sound(id)}</div>`;
     } else if(t.kind==='match') body=match(t);
     else body=t.kind==='build'?tileGame(t):question(t);
     const extra=s.mode==='daily' && !s.extension && (s.missed.length || s.helped.length || set.bonus || set.reply);
     if(t.done) actions=btn('next',(s.pos===s.tasks.length-1 && !extra?'Finish':'Continue')+arrow,'primary');
     else if(t.kind!=='meet' && t.kind!=='match') actions=btn('hint','Help me','link')+(t.line||t.cue?btn('skip','Skip bonus','link'):'');
-    display(nav+meter(s.pos,s.tasks.length-1)+`
+    display(nav+meter(current,total)+`
       <div class="da-row da-label"><b>${step}</b>${s.chain>=2?'<span>🔥 '+s.chain+'</span>':''}</div>
       ${body}
       <div role="status" aria-live="polite">${t.error?'<div class="da-tip">'+t.error+'</div>':''}</div>
@@ -458,7 +560,16 @@ const DailyArabic = (() => {
     if(action==='drills') {openCourseScreen();window.scrollTo(0,0);return;}
     if(action==='progress') return progress();
     if(action==='resume') {session=history.game;return render();}
-    if(action==='daily') return start(recommend(),'daily');
+    if(action==='daily') return start(recommend(),'daily',true);
+    if(action==='review') return dueWords().length?start(reviewIndex(dueWords()),'review'):home();
+    if(action==='visual') {
+      const groups=packs.map((p,i)=>({p,i})).filter(({p})=>p.words.every(picture) && !p.reply);
+      return display(`${btn('home','← Home','link')}<h1>Picture play</h1>
+        <p>Meet three words, then match each scene to its Arabic word.</p>
+        <div class="da-scenes">${groups.map(({p,i})=>btn('picture:'+i,`
+          ${picture(p.words[0])}<b>${p.title}</b>${arrow}`,'scene')).join('')}</div>`);
+    }
+    if(action==='picture') return start(Number(id),'picture');
     if(action==='set') return start(Number(id),'daily');
     if(action==='repeat') return start(session.index,session.mode);
     if(action==='quick'||action==='listen') return start(recommend(),action);
@@ -466,6 +577,11 @@ const DailyArabic = (() => {
     if(!t || t.done) return;
     if(action==='skip' && (t.line||t.cue)) return finish();
     if(action==='hint') showHint(t);
+    if(action==='clue') {
+      t.assisted=true;
+      flag(t.id,session.helped);
+      t.error=esc(item(t.id).en);
+    }
     if(action==='left'||action==='right') selectPair(t,action,id);
     if(action==='tile') selectTile(t,Number(id));
     if(action==='pick') pick(t,id);
