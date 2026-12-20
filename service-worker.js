@@ -1,4 +1,4 @@
-const CACHE = 'pareto-v57';
+const CACHE = 'pareto-v58';
 const SHELL = [
   './',
   './index.html',

@@ -1,4 +1,4 @@
-// Daily spoken Arabic. Course IDs stay stable so the original drills remain usable.
+// Keep legacy recall history intact. These games measure guided practice separately.
 const DailyArabic = (() => {
   const root = document.getElementById('screen-daily');
   const key = 'pareto:spoken-daily:en-ar';
@@ -11,383 +11,467 @@ const DailyArabic = (() => {
     const now = new Date();
     return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
   };
-  const weekday = n => new Date(n * 86400000).getUTCDay();
-  let history, library, scenes, session;
+
+  let history, library, packs, session;
+  const item = id => library.get(id);
+  const stat = id => history.words[id] || {};
+  const today = () => history.played[day()] || [];
+  const choices = list => shuffle(list.slice());
+  const sound = id => canSpeak('ar') ? btn('play:'+id,'▶ Listen','audio') : '';
+  const latin = id => `<b class="da-latin">${esc(item(id).word)}</b>`;
+  const script = id => `<span class="da-ar" dir="rtl" lang="ar">${esc(item(id).script)}</span>`;
   function load() {
     try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
   }
   function save() {
     try { localStorage.setItem(key, JSON.stringify(history)); }
-    catch { showToast('This device could not save your practice.'); }
+    catch { showToast('Your progress could not be saved on this device.'); }
   }
 
   function catalogue() {
     const c = state.courseData;
     library = new Map();
-    const put = (id, item, type, oldKey) => library.set(id, { ...item, id, type, oldKey });
-    c.phrases.forEach(p => put(p.id, p, 'phrase', 'phrase:' + p.id));
-    c.times.forEach((t,i) => put(t.digital, {...t, en:t.digital + ' · ' + t.en}, 'time', 'time:' + i));
-    c.weekdays.forEach((w,i) => put(w.en, w, 'day', 'weekday:' + i));
-    c.numbers.forEach(n => put('n'+n.value, {...n, en:String(n.value)}, 'number', 'number:'+n.value));
-    const people = {'you (man)':'m','you (woman)':'f','you (plural)':'all','man speaking':'man','woman speaking':'woman'};
-    for (const verb of c.verbs) verb.forms.forEach((f,i) => {
-      const who = people[f.person] || f.person;
-      let en = f.en[0].toUpperCase() + f.en.slice(1);
-      if (who==='m' || who==='f') en += who==='m' ? ' · to a man' : ' · to a woman';
-      if (who==='man' || who==='woman') en += ' · ' + f.person;
-      put(verb.id + '/' + who, {...f, en, verb:verb.id}, 'verb', 'verb:'+verb.id+':'+i);
-    });
-    for (const entry of state.glossaryData?.vocabulary || []) {
-      put(entry.id, entry, 'word', 'vocab:' + entry.id);
+    function put(id, source, en=source.en, verb=false) {
+      const bare = text => verb ? text.replace(/^\S+\s+/, '') : text;
+      library.set(id,{en,word:bare(source.translit),script:bare(source.ar)});
     }
-    for (const entry of state.glossaryData?.expressions || []) {
-      put(entry.id, entry, 'phrase', 'expression:' + entry.id);
+    for (const x of [...state.glossaryData.vocabulary,...state.glossaryData.expressions,...c.phrases]) put(x.id,x);
+    for (const n of c.numbers) put('n'+n.value,n,String(n.value));
+    for (const d of c.weekdays) put(d.en,d);
+    for (const t of c.times) put(t.digital,t,t.digital);
+    const who = {'you (man)':'m','you (woman)':'f','you (plural)':'all','man speaking':'man','woman speaking':'woman'};
+    for (const v of c.verbs) for (const form of v.forms) {
+      const person=who[form.person] || form.person;
+      let en=form.en.charAt(0).toUpperCase()+form.en.slice(1);
+      if (person==='m'||person==='f') en+=person==='m'?' · to a man':' · to a woman';
+      put(v.id+'/'+person,form,en,true);
     }
-    // A cue can reference an existing Arabic recording prompt or an English situation.
-    scenes = [
-      {title:'A morning at the office', focus:['work/I','work/she','work/he','g2-127','g3-231','9:00','go/I'],
-        turns:[['morning','e2-09'],['where-work','work-office'],['When do you go to the office?','go-nine']]},
-      {title:'Meet a new neighbour', focus:['live/I','live/m','live/f','g1-025','g1-093','g3-170'],
-        turns:[['hello','hello-reply'],['from-where','from-serbia'],['live-where','live-ad']]},
-      {title:'Getting to Arabic class', focus:['learn/I','learn/he','learn/she','Tuesday','Thursday','8:30','g2-122'],
-        turns:[['What language are you learning?','learn-arabic'],['What time do you go on Tuesdays?','go-tuesday'],['And on Thursdays?','go-thursday']]},
-      {title:'Plans after work', focus:['return/I','return/he','return/she','Friday','3:00 pm','4:00 pm','walk/I','g3-163'],
-        turns:[['When do you usually get home?','return-four'],['What about Fridays?','friday-three'],['Where do you sometimes walk?','walk-corniche']]},
-      {title:'Languages and home', focus:['speak/I','speak/m','speak/f','g2-123','g1-025','g3-159'],
-        turns:[['from-where','from-australia'],['Which languages do you speak?','speak-english'],['What are you learning now?','learn-arabic']]},
-      {title:'An evening on the Corniche', focus:['walk/I','ongoing-walking/man','ongoing-walking/woman','g3-161','g3-187','g3-214'],
-        turns:[['evening','e2-07'],['how','fine'],['Where do you go for a walk?','walk-corniche']]},
-    ];
-    for (const scene of scenes) {
-      scene.focus = scene.focus.filter(id => library.has(id));
-      scene.turns = scene.turns.filter(([,id]) => library.has(id));
+    // Only offer a short gap when the target is present in the actual course line.
+    // Breaks are visual puzzle tiles. Joining the tiles must give the exact course spelling.
+    packs = [];
+    function pack(icon,title,ids,breaks,bonus) {
+      const words=ids.split(' ');
+      const pieces=breaks.split(' ');
+      words.forEach((id,i)=>{
+        const x=item(id);
+        if (!x) return;
+        const parts=pieces[i].split('|');
+        if (parts.join('')===x.word && parts.length>1 && !library.get(id).parts) x.parts=parts;
+      });
+      if (words.every(id=>item(id))) packs.push({icon,title,words,bonus});
+    }
+    pack('👋','Hello & thanks','g1-054 g1-077 g2-094','mar|ha|baa shuk|ran 3af|wan');
+    pack('💬','Yes, no & okay','g1-062 g1-049 g2-222','na|3am laa tay|yib');
+    pack('📍','Where, what & who','g1-093 g1-078 g1-058','wayn shuu miin',['where-work','g1-093']);
+    pack('🏢','Around the office','g2-127 g3-170 g1-047','mak|tab bayt ktaab',['work-office','g2-127']);
+    pack('🚶','I go, walk & return','go/I walk/I return/I',"'a|ruuh 'am|shii 'ar|ja3");
+    pack('✏️','Work & study','work/I learn/I speak/I',"'ash|tghil 'at|3al|lam 'at|kal|lam",['learn-arabic','learn/I']);
+    pack('☀️','Time of day','g3-159 g3-162 g3-161','il-|hiin il-|yawm il-|ma|saa');
+    pack('🔢','One to three','n1 n2 n3','waa|hid thnayn tha|laa|tha');
+    pack('🗓️','Class days & Friday','Tuesday Thursday Friday','ith-|tha|laa|tha il-|kha|miis il-|jum|3a');
+    pack('🌍','Where I’m from','g1-059 g1-025 g1-038','min ba|lad ism',['from-serbia','g1-059']);
+    pack('🚕','Getting around','g3-213 g3-166 g3-192','say|yaa|ra baas ma|taar');
+    pack('🧭','Here & there','g1-034 g1-035 g3-187','hi|naa hi|naak ma3');
+    pack('📖','Reading & writing','write/I read/I see/I',"'ak|tub 'aq|raa 'a|shuuf");
+    pack('🖊️','On my desk','g1-067 g1-092 g1-060','qa|lam wa|ra|qa muf|taah');
+    pack('🕓','Four to six','n4 n5 n6',"'ar|ba3a kham|sa sit|ta");
+    pack('🧑‍💻','He or she works','work/I work/he work/she',"'ash|tghil yi|shtghil ti|shtghil");
+    pack('💼','Talking to a colleague','work/m work/f work/I',"ti|shtghil ti|shtghl|ii 'ash|tghil",['where-work','work/m']);
+    pack('📚','At class','g2-122 g2-215 g3-190','lu|gha saff mad|ra|sa');
+    pack('🏠','Where we live','live/I live/m live/f',"'as|kun tis|kun tis|ku|nii",['live-where','live/m']);
+    pack('🛣️','Seven to nine','n7 n8 n9','sab|3a tha|maa|niya tis|3a',['9:00','n9']);
+    pack('🔑','Open & close','open/I close/I enter/I',"'af|taḥ 'a|sak|kir 'ad|khul");
+    pack('👥','We, you all & they','open/we open/all open/they','ni|ftaḥ ti|fta|ḥu yi|fta|ḥu');
+    pack('🎒','Learning together','learn/I learn/he learn/she',"'at|3al|lam yi|t3al|lam ti|t3al|lam");
+    pack('⌚','Before & after','g3-201 g3-163 g3-164','qa|bil ba3d ba3|dayn');
+    pack('🏙️','My neighbourhood','g3-214 g3-230 g3-172','shaa|ri3 shaq|qa bi|naa|ya');
+    pack('🗣️','Speaking to someone','speak/I speak/m speak/f',"'at|kal|lam ti|tkal|lam ti|tkal|la|mii");
+    pack('🌤️','Start of the week','Sunday Monday Wednesday','il-|a|had il-|ith|nayn il-|ar|bi|3aa');
+    pack('🎯','Ten to twelve','n10 n11 n12','3a|sha|ra hda3sh thna3sh');
+    pack('📋','At work','team g2-218 g3-231','fa|riiq sha|ri|ka shughl');
+    pack('🛋️','Around the house','g1-048 g1-083 g1-033','kur|sii taaw|la hayt');
+    pack('🧳','Go, come & live','go/I come/I live/I',"'a|ruuh 'aa|jii 'as|kun");
+    pack('🕘','On the hour','n3 n4 n9',"tha|laa|tha 'ar|ba3a tis|3a",['9:00','n9']);
+    pack('🌤️','Good morning','morning e2-09 g1-077','- - shuk|ran');
+    pack('🌙','Good evening','evening e2-07 g1-077','- - shuk|ran');
+    pack('🤝','How are you?','how g2-108 e2-05','- bi-|khayr -');
+    pack('🗺️','Where are you from?','from-where from-serbia from-australia','- - -');
+    const replies = {
+      morning:['e2-09','Give the usual morning reply.'],
+      evening:['e2-07','Give the usual evening reply.'],
+      how:['g2-108','Tell them you’re fine.'],
+      'from-where':['from-serbia','Tell them you’re from Serbia.'],
+    };
+    for (const set of packs) {
+      set.reply=replies[set.words[0]];
+      if (!set.bonus) continue;
+      const [line,target]=set.bonus;
+      if (!item(line)?.word.replace(/[?!]/g,'').split(' ').includes(item(target).word)) set.bonus=null;
     }
   }
 
   function streak() {
-    let count = 0, missed = 0;
-    for (let d = history.days[day()] ? day() : day()-1; missed < 2; d--) {
-      if (history.days[d]) count++;
+    const active = d => history.days?.[d] || history.played[d];
+    let count=0,missed=0;
+    for(let d=active(day())?day():day()-1; missed<2; d--) {
+      if(active(d)) count++;
       else missed++;
     }
     return count;
   }
-  function due() {
-    const cards = history.cards;
-    return Object.keys(cards).filter(id => library.has(id) && cards[id].due <= day())
-      .sort((a,b) => cards[a].due - cards[b].due || cards[b].misses - cards[a].misses);
+  function dueWords() {
+    return Object.keys(history.words).filter(id=>item(id) && stat(id).due<=day())
+      .sort((a,b)=>stat(a).due-stat(b).due || stat(b).misses-stat(a).misses);
   }
-  function focusToday() {
-    const wd = weekday(day());
-    if (wd===1 || wd===3) return 2;
-    if (wd===5) return 3;
-    const week = Math.floor((day()+4)/7);
-    return [0,1,4,5][(week + [0,2,4,6].indexOf(wd)) % 4];
-  }
-  function label() {
-    return ['Sunday challenge','Tuesday class prep','Today’s practice','Thursday class prep',
-      'Today’s practice','Today’s practice','Today’s practice'][weekday(day())];
-  }
-  function legacyReview() {
-    const missed = loadCourseProgress().mistakes;
-    const sprint = loadSprintProgress().cards;
-    return [...library.values()].filter(x => {
-      if (history.cards[x.id]) return false;
-      const prior = sprint['sprint:'+x.oldKey];
-      return missed[x.oldKey] || (prior?.misses && prior.due <= Date.now() && prior.level < 3);
-    }).map(x=>x.id);
-  }
-  function plan(index, mode) {
-    const scene = scenes[index];
-    const tasks = [];
-    const used = new Set(scene.turns.map(([,id])=>id));
-    function add(ids, limit) {
-      for (const id of ids) {
-        if (tasks.length >= limit) break;
-        if (used.has(id) || !library.has(id)) continue;
-        used.add(id);
-        tasks.push({id});
-      }
+  function recommend() {
+    const due=dueWords();
+    const ids = packs.map((_,i)=>i);
+    const unseen = ids.filter(i=>!history.rounds[i]);
+    // Start from familiar material, including on class days. A missed item takes priority.
+    if (due.length) {
+      const relevant=ids.filter(i=>packs[i].words.includes(due[0]));
+      if (relevant.length) return relevant.sort((a,b)=>packs[b].words.filter(id=>due.includes(id)).length-packs[a].words.filter(id=>due.includes(id)).length)[0];
     }
-    const review = [...due(), ...legacyReview()];
-    if (mode==='listen') {
-      const lines = [...library.values()].filter(x=>['time','day','phrase'].includes(x.type) && !x.id.startsWith('extra-'));
-      return shuffle(lines).slice(0,5).map(x=>({id:x.id, listening:true}));
-    }
-    if (mode==='quick') {
-      add(review, 2);
-      add(scene.focus, 2);
-      tasks.push({id:scene.turns.at(-1)[1], cue:scene.turns.at(-1)[0]});
-      return tasks;
-    }
-    if (mode==='daily') {
-      const sunday = weekday(day())===0;
-      add(review, sunday ? 7 : 4);
-      if (sunday) add(shuffle(Object.keys(history.cards)), 6);
-      const focus = scene.focus.slice().sort((a,b) => (history.cards[a]?.due || 0) - (history.cards[b]?.due || 0));
-      if (weekday(day())===3) focus.unshift('Thursday','8:30');
-      add(focus, 6);
-      // Revisit a closely related verb and alternate class vocabulary and times.
-      const extras = [...library.values()].filter(x=>!history.cards[x.id] && x.type==='verb');
-      const group = shuffle(extras).find(x=>x.verb==='open' && COURSE_PLURAL_PEOPLE.has(x.person)) || extras[0];
-      if (group) add([group.id],7);
-      add(shuffle([...library.keys()].filter(id => !history.cards[id] && ['time','day','number','word'].includes(library.get(id).type))),8);
-      add(shuffle([...library.keys()]),8);
-      // Build after the conversation so the word bank cannot prime first recall.
-      const line = scene.turns[weekday(day())===3 ? 2 : 1][1];
-      for (const [cue,id] of scene.turns) tasks.push({id, cue});
-      tasks.push({id:line,build:true});
-      return tasks;
-    }
-    for (const [cue,id] of scene.turns) tasks.push({id, cue});
-    return tasks;
+    if (unseen.length) return unseen[0];
+    return ids.sort((a,b)=>history.rounds[a]-history.rounds[b])[0];
   }
-  function start(mode,index=focusToday()) {
-    session = {mode,index,tasks:plan(index,mode),pos:0,results:[], retried:[],hint:0,shown:false};
-    nextTask();
+  function display(html,scroll=true) {
+    root.innerHTML='<div class="da-wrap">'+html+'</div>';
+    if(root.classList.contains('hidden')) show('screen-daily');
+    if(scroll) window.scrollTo(0,0);
   }
-  function rememberSession() {
-    if (session.mode==='daily') history.pending = {...session,day:day()};
-    save();
-  }
-  function nextTask() {
-    session.hint = 0;
-    session.shown = false;
-    session.selected = [];
-    const task = session.tasks[session.pos];
-    if (task.build) {
-      const words = library.get(task.id).translit.split(' ');
-      const decoys = ['maktab','bayt','tis3a',"'aruuh","'askun"].filter(w=>!words.includes(w));
-      session.tokens = shuffle([...words,...shuffle(decoys).slice(0,2)]);
-    }
-    rememberSession();
-    renderTask();
-  }
-  function grade(grade) {
-    const {tasks,pos,results,retried} = session;
-    const task = tasks[pos], id = task.id;
-    const unaided = grade==='yes' && !session.hint && !task.build;
-    const first = !task.retry && !task.build;
-    // Listening comprehension is tracked separately from producing Arabic.
-    if (task.listening) {
-      results.push({id,first,unaided});
-      if (!unaided && !retried.includes(id)) {
-        retried.push(id);
-        tasks.push({...task,retry:true});
-      }
-      session.pos++;
-      return session.pos < tasks.length ? nextTask() : finish();
-    }
-    const card = history.cards[id] ||= {wins:0,misses:0,due:day()};
-    const eligible = first && card.lastMiss !== day() && card.lastWin !== day();
-    const recovered = unaided && card.lastMiss < day() && card.lastMiss >= (card.lastWin ?? -1);
-    if (unaided && first && card.lastWin !== day() && card.lastMiss !== day()) {
-      card.wins = Math.min(3,card.wins+1);
-      card.lastWin = day();
-      card.due = day()+[0,1,3,7][card.wins];
-    } else if (!unaided && (!task.build || grade!=='built')) {
-      if (card.lastMiss !== day()) card.wins = Math.max(0,card.wins-1);
-      card.lastMiss = day();
-      card.misses++;
-      card.due = day()+1;
-      if (!retried.includes(id) && session.mode!=='chat' && !tasks.slice(pos+1).some(t=>t.id===id)) {
-        retried.push(id);
-        tasks.push({id, retry:true, cue:task.cue});
-      }
-    }
-    results.push({id,first,unaided,recovered,eligible});
-    session.pos++;
-    if (session.pos < tasks.length) nextTask();
-    else finish();
-  }
-  function display(content, scroll = true) {
-    root.innerHTML = '<div class="da-wrap">'+content+'</div>';
-    if (root.classList.contains('hidden')) show('screen-daily');
-    if (scroll) window.scrollTo(0,0);
-  }
-  function meter(value, total) {
-    return `<div class="da-track" aria-hidden="true"><i style="width:${Math.round(value/total*100)}%"></i></div>`;
+  function meter(n,total) {
+    return `<div class="da-track" aria-hidden="true"><i style="width:${Math.round(n/total*100)}%"></i></div>`;
   }
   function home() {
-    if (!available()) { renderHome(); show('screen-home'); return; }
-    if (!library) catalogue();
-    history = {cards:{},days:{},best:0, ...load()};
-    const pending = history.pending?.day===day() ? history.pending : null;
-    const done = history.completed === day();
-    const scene = scenes[pending?.index ?? focusToday()];
-    const waiting = due().length;
-    const count = streak();
-    const last = history.days[day()];
-    const practice = pending ? 'Resume · '+(pending.pos+1)+' of '+pending.tasks.length : done ? 'Practise again' : 'Start practice';
+    if(!available()) { renderHome();show('screen-home');return; }
+    if(!library) catalogue();
+    history={words:{},played:{},rounds:{},...load()};
+    const pending=history.game?.date===day() && history.game.version===1 ? history.game : null;
+    const index=pending?.index ?? recommend(), set=packs[index];
+    const due=dueWords();
+    const practice=pending?'Resume round':history.rounds[index]?'Play again':'Start playing';
+    const lead=pending?'Your place is saved':set.words.map(id=>item(id).word).join('  ·  ');
     display(`
       <div class="da-row da-brand"><div><strong>Yalla<span>.</span></strong><div>Spoken Arabic</div></div>
         ${btn('classic','All courses ↗','link')}</div>
       <article class="da-hero">
-        <div class="da-kicker">${done && !pending ? 'Daily goal reached ✓' : label()}</div>
-        <h1>${scene.title}</h1>
-        <p>${pending ? 'Your place is saved' : 'About 8 min · 12 prompts'}</p>
+        <div class="da-kicker">${pending?'Continue':due.length?'Ready to revisit':'Three words · 3 min'}</div>
+        <h1>${set.title}</h1><p>${esc(lead)}</p>
         ${skyline}
         ${btn(pending?'resume':'daily',practice+arrow,'start')}
       </article>
       <div class="da-row da-shortcuts">
-        ${btn('quick','<b>Quick round</b><span>2 min · 3 prompts</span>','tile')}
+        ${btn('quick','<b>Quick match</b><span>3 pairs · 1 min</span>','tile')}
         ${btn('drills','<b>Class drills</b><span>Verbs, time & more</span>','tile')}
       </div>
-      ${canSpeak('ar') ? btn('listen','▶ &nbsp; Listen and understand · 5 clips','sound') : ''}
+      ${canSpeak('ar')?btn('listen','▶ &nbsp; Listen & pick · 3 words','sound'):''}
       <div class="da-row da-head"><h2>My progress</h2>${btn('progress','Details ›','link')}</div>
       <div class="da-stats">
-        <div><strong>${count}</strong>Day streak</div>
-        <div><strong>${last?.length || 0}</strong>Recalled today</div>
-        <div><strong>${waiting}</strong>Due today</div>
+        <div><strong>${streak()}</strong>Day streak</div>
+        <div><strong>${today().length}</strong>Practised today</div>
+        <div><strong>${due.length}</strong>Due today</div>
       </div>
-      <h2>Conversations</h2>
-      <div class="da-scenes">${scenes.map((s,i)=>{
-        const known = s.turns.filter(([,id])=>history.cards[id]?.wins>=3).length;
-        const tried = s.turns.filter(([,id])=>history.cards[id]?.wins).length;
-        return btn('chat-'+i,`<div><b>${s.title}</b><small>${known===s.turns.length?'Mastered ✓': tried+' of '+s.turns.length+' replies recalled'}</small></div>${arrow}`,'scene');
-      }).join('')}</div>
+      <h2>Pick a topic</h2>
+      <div class="da-scenes">${topicRows(false)}</div>
+      <h2>Mini conversations</h2>
+      <div class="da-scenes">${topicRows(true)}</div>
     `);
   }
+  function topicRows(conversations) {
+    return packs.map((p,i)=>{
+      if(Boolean(p.reply)!==conversations) return '';
+      const known=p.words.filter(id=>stat(id).level>=3).length;
+      const sub=known===3?'All three strong ✓':history.rounds[i]?known+' of 3 strong':p.reply?'3 expressions':'3 words';
+      return btn('set:'+i,`<span aria-hidden="true">${p.icon}</span><span><b>${p.title}</b><small>${sub}</small></span>${arrow}`,'scene');
+    }).join('');
+  }
   function progress() {
-    const entries = Object.entries(history.cards).filter(([id]) => library.has(id));
-    const mastered = entries.filter(([,c])=> c.wins>=3);
-    const reviews = due();
+    const ids=Object.keys(history.words).filter(id=>item(id));
+    const due=dueWords();
     display(`${btn('home','← Today','link')}
-      <h1>What’s sticking?</h1>
-      <div class="da-panel"><h2>${mastered.length} mastered</h2>
-        <p>Recall a reply or word without hints on three different days. Reviews come back after 1, 3 and 7 days.</p>
-        <p>Best day · ${history.best} different answers recalled</p>
-        <p>One missed day keeps your streak alive.</p>
-      </div>
+      <h1>Your word collection</h1>
+      <div class="da-panel"><h2>${ids.filter(id=>stat(id).level>=3).length} strong · ${ids.length} practised</h2>
+      <p>A word gets stronger when you pick or build it correctly without help on different days. Missed words come back tomorrow.</p>
+      <p>One missed day keeps your streak alive.</p></div>
+      ${due.length?btn('daily','Review a set '+arrow,'primary'):''}
       <h2>Last seven days</h2>
       <div class="da-panel">${Array.from({length:7},(_,i)=>{
-        const n = day()-i;
-        const name = i===0 ? 'Today' : new Date(n*86400000).toLocaleDateString('en',{weekday:'long',timeZone:'UTC'});
-        return `<div class="da-row"><span>${name}</span><b>${history.days[n]?.length || 0} recalled</b></div>`;
+        const n=day()-i;
+        const label=i?new Date(n*86400000).toLocaleDateString('en',{weekday:'long',timeZone:'UTC'}):'Today';
+        return `<div class="da-row"><span>${label}</span><b>${history.played[n]?.length||0} words</b></div>`;
       }).join('')}</div>
-      <h2>Ready to revisit · ${reviews.length}</h2>
-      ${reviews.length ? btn('review','Review up to 8 '+arrow,'primary') : '<p>No reviews due yet.</p>'}
-      <div class="da-panel">${entries.length ? entries.sort((a,b)=>a[1].due-b[1].due).map(([id,c])=>
-        `<div class="da-row"><span>${esc(library.get(id).en)}</span><b>${c.wins>=3?'Mastered':c.wins+' / 3'}</b></div>`).join('') : 'Finish a round to see your first answers here.'}</div>`);
-  }
-  function audio(id, title) {
-    if (!canSpeak('ar')) return '';
-    return btn('play-'+id,'<span aria-hidden="true">▶</span> '+title,'audio');
-  }
-  function line(x) {
-    return `<b class="da-latin">${esc(x.translit)}</b><div class="da-ar" lang="ar" dir="rtl">${esc(x.ar)}</div>`;
-  }
-  function renderTask(scroll=true) {
-    const s=session, task=s.tasks[s.pos], item=library.get(task.id), cue=library.get(task.cue);
-    const scene=scenes[s.index];
-    const title = task.retry?'Try it again':task.listening?'Listen in Arabic':task.build?'Build the reply':task.cue?'Your turn':item.type==='verb'?'Recall the verb':'From memory';
-    const prompt = task.listening ? `<h1>What did you hear?</h1>${audio(item.id,'Play Arabic')}` : task.cue ?
-      `<div class="da-speech"><small>They say</small>${cue?line(cue)+audio(cue.id,'Listen'):esc(task.cue)}</div>
-      ${s.shown || s.hint ? '<div class="da-reply">You · '+esc(item.en)+'</div>' : ''}` :
-      `<h1>${esc(item.en)}</h1>`;
-    let panel='', actions='';
-    if (s.shown) {
-      const built = task.build && s.selected.map(i=>s.tokens[i]).join(' ')===item.translit;
-      panel = `<div class="da-answer"><small>${task.build?(built?'In the right order ✓':'Compare your reply'):task.cue?'One possible reply':'Course answer'}</small>
-        ${task.build && !built ? '<p>'+esc(s.selected.map(i=>s.tokens[i]).join(' '))+'</p>':''}
-        ${task.listening?esc(item.en):''}${line(item)}${audio(item.id,'Listen')}</div>`;
-      actions = task.build ? btn(built?'built':'again','Continue '+arrow,'primary') :
-        `<div class="da-guide">${s.hint?'With a hint · '+(task.listening?'try again':'back tomorrow'):'How did it go?'}</div>
-        <div class="da-grades">${btn('again','Missed it','rose')}${btn('almost','Almost','sand')}${btn('yes',s.hint?'Got it':'Knew it','green')}</div>`;
-    } else if (task.build) {
-      const chip = i=>btn('token-'+i,esc(s.tokens[i]),'chip');
-      panel=`<div class="da-slot">${s.selected.map(chip).join('') || 'Tap words in order'}</div>
-        <div class="da-bank">${s.tokens.map((_,i)=>s.selected.includes(i)?'':chip(i)).join('')}</div>`;
-      actions=btn('check','Check my reply','primary')+btn('skip','Show answer','link');
-    } else {
-      const text = item.type==='verb' ? item.translit.replace(/^\S+\s+/,'') : item.translit;
-      const words = text.split(' ');
-      const hint = s.hint===1 ? text.slice(0,Math.min(2,text.length-1))+'…' :
-        words.map(w=>w.length>2?w.slice(0,Math.ceil(w.length/2))+'…':w).join(' ');
-      panel = s.hint ? `<div class="da-hint"><small>Hint ${s.hint} of 2</small>${task.listening && s.hint===2 ? esc(item.translit) : esc(hint)}</div>` :
-        `<div class="da-think">${task.cue?'Think of your reply in Arabic.':'Try it in your head first.'}</div>`;
-      actions = btn('show',task.cue?'See a reply':'Reveal answer','primary')+(s.hint<2?btn('hint',s.hint?'Another hint':'Give me a hint','link'):'');
-    }
-    display(`
-      <div class="da-row">${btn('home','← Home','link')}<b>${s.pos+1} / ${s.tasks.length}</b></div>
-      ${meter(s.pos+1,s.tasks.length)}
-      <div class="da-kicker">${s.mode==='review'?'Review':s.mode==='listen'?'Listening practice':scene.title}</div>
-      <div class="da-task" aria-live="polite"><small>${title}</small>${prompt}${panel}</div>
-      <div class="da-actions">${actions}</div>`,scroll);
-    if (s.shown) root.querySelector('.da-actions').scrollIntoView({block:'nearest'});
+      ${history.best?`<p>Previous recall mode · best day ${history.best} answers</p>`:''}
+      <div class="da-panel">${ids.length?ids.sort((a,b)=>stat(a).due-stat(b).due).map(id=>
+        `<div class="da-row"><span>${esc(item(id).en)}<small>${esc(item(id).word)}</small></span><b>${stat(id).level>=3?'Strong':stat(id).level+' / 3'}</b></div>`
+      ).join(''):'Play your first set to start collecting words.'}</div>`);
   }
 
+  function start(index,mode) {
+    const words=packs[index].words;
+    const tasks=[{kind:'meet'}];
+    if(mode!=='listen') {
+      const left=choices(words),right=choices(words);
+      if(left.every((id,i)=>id===right[i])) right.push(right.shift());
+      tasks.push({kind:'match',left,right,matched:[]});
+    }
+    if(mode!=='quick') {
+      for (const id of choices(words)) tasks.push({kind:mode==='listen'?'listen':'pick',id});
+      if(mode!=='listen') {
+        for (const id of choices(words)) tasks.push({kind:item(id).parts?'build':'meaning',id});
+      }
+    }
+    session={version:1,date:day(),mode,index,tasks,pos:0,missed:[],helped:[],hits:[],chain:0};
+    prepare();
+  }
+  function storeGame() {
+    if(session.mode==='daily') history.game=JSON.parse(JSON.stringify(session));
+    save();
+  }
+  function prepare() {
+    const s=session,t=s.tasks[s.pos],set=packs[s.index];
+    if(t.kind==='build') {
+      const original=item(t.id).parts;
+      const spare=choices(set.words).flatMap(id=>item(id).parts || [item(id).word])
+        .find(piece=>!original.includes(piece) && piece.length<=5);
+      t.tiles=choices(spare?[...original,spare]:original);
+      t.picked=[];
+    }
+    if(t.id) t.options=choices(set.words);
+    storeGame();
+    render();
+  }
+  function next() {
+    const s=session,t=s.tasks[s.pos],set=packs[s.index];
+    if(t.kind!=='meet' && !t.done) return;
+    if(++s.pos<s.tasks.length) return prepare();
+    if(s.mode==='daily' && !s.extension) {
+      s.extension=true;
+      for(const id of new Set([...s.missed,...s.helped])) {
+        s.tasks.push({kind:'pick',id,retry:true});
+      }
+      if(!s.missed.length && !s.helped.length && set.bonus) {
+        const [line,id]=set.bonus;
+        s.tasks.push({kind:'gap',id,line});
+      }
+      if(!s.missed.length && !s.helped.length && set.reply) {
+        const [id,prompt]=set.reply;
+        s.tasks.push({kind:'reply',id,prompt,cue:set.words[0]});
+      }
+      if(s.pos<s.tasks.length) return prepare();
+    }
+    finish();
+  }
+  function flag(id,list) {
+    if(!list.includes(id)) list.push(id);
+  }
+  function mistake(id) {
+    flag(id,session.missed);
+    session.chain=0;
+  }
+  function solved(t,id) {
+    t.done=true;
+    t.error='';
+    if(!t.assisted && !t.retry && !t.line && !t.cue) {
+      flag(id,session.hits);
+      session.chain++;
+    }
+  }
   function finish() {
-    const wins = session.results.filter(r=>r.first && r.unaided);
-    const today = new Set(history.days[day()] || []);
-    if (session.mode!=='listen') wins.filter(r=>r.eligible).forEach(r=>today.add(r.id));
-    history.days[day()] = [...today];
-    const record = today.size>history.best && history.best>0;
-    history.best = Math.max(history.best,today.size);
-    if (session.mode==='daily') {
-      delete history.pending;
-      history.completed=day();
+    const s=session,set=packs[s.index];
+    const practised=new Set(today());
+    let strengthened=0;
+    for(const id of set.words) {
+      practised.add(id);
+      const card=history.words[id] ||= {level:0,misses:0,due:day()+1};
+      if(s.missed.includes(id) || s.helped.includes(id)) {
+        card.misses++;
+        card.lastMiss=day();
+        card.due=day()+1;
+      } else if(s.mode==='daily' && s.hits.includes(id) && card.lastWin!==day() && card.lastMiss!==day()) {
+        card.lastWin=day();
+        card.level=Math.min(3,card.level+1);
+        card.due=day()+[0,1,3,7][card.level];
+        strengthened++;
+      }
+    }
+    history.played[day()]=[...practised];
+    if(s.mode==='daily') {
+      history.rounds[s.index]=Date.now();
+      delete history.game;
     }
     save();
-    const first = session.results.filter(r=>r.first);
-    if (session.mode==='listen') return display(`
-      <div class="da-kicker">Listening complete ✓</div>
-      <h1>${wins.length} of ${first.length} understood on your first try</h1>
-      ${meter(wins.length,first.length)}
-      <p>Listening counts towards your streak. Recall scores stay separate.</p>
-      ${btn('home','Back to today '+arrow,'primary')}`);
-    const recovered = wins.filter(r=>r.recovered).length;
-    const revisits = new Set(session.results.filter(r=>history.cards[r.id]?.lastMiss===day()).map(r=>r.id)).size;
-    const phrase = library.get(first.at(-1).id);
-    display(`<div class="da-kicker">${record?'New personal best':'Round complete ✓'}</div>
-      <h1>${wins.length} of ${first.length} recalled without help</h1>
-      ${meter(wins.length,first.length)}
-      <p>${recovered ? recovered+' came back to you after a previous miss. ' : ''}${revisits ? revisits+' to revisit tomorrow.' : 'You remembered every first attempt.'}</p>
-      <div class="da-answer"><small>Take this with you</small>${line(phrase)}
-        <p>${esc(phrase.en)}</p>${audio(phrase.id,'Listen again')}</div>
-      <div class="da-actions">${btn('home','Back to today '+arrow,'primary')}${btn('progress','See progress','link')}</div>`);
+    const extra=s.missed.length||s.helped.length;
+    const score= set.words.filter(id=>!s.missed.includes(id)&&!s.helped.includes(id)).length;
+    const nextIndex=recommend();
+    display(`<div class="da-kicker">${set.icon} &nbsp; ${set.title}</div>
+      <h1>${s.mode==='quick'?'All three matched!':s.mode==='listen'?'Listening complete!':'Set complete!'}</h1>
+      <p>${score} of 3 without a slip or hint. ${extra?'The tricky ones come back tomorrow.':strengthened?'You strengthened '+strengthened+' of 3.':'Keep going when you’re ready.'}</p>
+      ${deck(set,true)}
+      ${s.mode==='daily'?btn('set:'+nextIndex,'Next · '+packs[nextIndex].title+arrow,'primary'):''}
+      ${btn('repeat','Play this set again','sound')}
+      ${btn('home','Back to today','link')}`);
   }
-
+  function deck(set,results=false) {
+    return `<div class="da-deck">${set.words.map((id,i)=>{
+      const revisit=results && (session.missed.includes(id)||session.helped.includes(id));
+      return `<div class="da-word color-${i}">
+        <div><div class="da-english">${esc(item(id).en)}</div>${latin(id)}${script(id)}
+        ${revisit?'<small>Revisit tomorrow</small>':''}</div>${sound(id)}</div>`;
+    }).join('')}</div>`;
+  }
+  function match(t) {
+    const column=side=>`<div class="da-column">${t[side].map(id=>{
+      const selected=t[side+'Id']===id;
+      const done=t.matched.includes(id);
+      const text=side==='left'?esc(item(id).en):esc(item(id).word);
+      return `<button class="da-pair ${done?'paired':selected?'selected':''}" data-do="${side}:${id}" aria-pressed="${selected}" ${done?'disabled':''}>${done?'✓ ':''}${text}</button>`;
+    }).join('')}</div>`;
+    return `<h1>Find the pairs</h1><p>Tap an English word and its Arabic match.</p>
+      <div class="da-board">${column('left')}${column('right')}</div>
+      <div class="da-row"><b>${t.matched.length} / 3 matched</b>${t.done?'':btn('hint','Show a pair','link')}</div>`;
+  }
+  function selectPair(t,side,id) {
+    if(t.matched.includes(id)) return;
+    t.error='';
+    t[side+'Id']=t[side+'Id']===id?null:id;
+    if(t.leftId && t.rightId) {
+      if(t.leftId===t.rightId) {
+        t.matched.push(t.leftId);
+        t.done=t.matched.length===3;
+      } else {
+        t.error=esc(item(t.rightId).word)+' means “'+esc(item(t.rightId).en)+'”. Try again.';
+        mistake(t.leftId);
+        mistake(t.rightId);
+      }
+      t.leftId=t.rightId=null;
+    }
+  }
+  function tileGame(t) {
+    const parts=item(t.id).parts;
+    const chip=i=>btn('tile:'+i,esc(t.tiles[i]),'chip');
+    return `<h1>${esc(item(t.id).en)}</h1>
+      <p>Tap the pieces to make one word.</p>
+      <div class="da-slot">${parts.map((_,k)=>k<t.picked.length?chip(t.picked[k]):'<span class="da-blank">…</span>').join('')}</div>
+      <div class="da-bank">${t.tiles.map((_,i)=>t.picked.includes(i)?'':chip(i)).join('')}</div>`;
+  }
+  function selectTile(t,i) {
+    t.error='';
+    const prev=t.picked.indexOf(i);
+    if(prev!==-1) {t.picked.splice(prev);return;}
+    const parts=item(t.id).parts;
+    if(t.tiles[i]!==parts[t.picked.length]) {
+      t.assisted=true;
+      mistake(t.id);
+      t.error='Try a different piece. The next is <b>'+esc(parts[t.picked.length])+'</b>.';
+      return;
+    }
+    t.picked.push(i);
+    if(t.picked.length===parts.length) solved(t,t.id);
+  }
+  function showHint(t) {
+    if (t.kind==='match') {
+      const id=t.leftId || t.rightId || t.left.find(k=>!t.matched.includes(k));
+      flag(id,session.helped);
+      t.leftId=id;
+      t.rightId=null;
+      t.error=esc(item(id).en)+' · '+esc(item(id).word);
+    } else {
+      t.assisted=true;
+      flag(t.id,session.helped);
+      t.error=t.kind==='build'?'Next piece · '+esc(item(t.id).parts[t.picked.length]):
+        esc(item(t.id).en)+' · '+esc(item(t.id).word);
+    }
+  }
+  function question(t) {
+    const english=t.kind==='meaning'||t.kind==='listen';
+    let title=`<small>Choose the Arabic word</small><h1>${esc(item(t.id).en)}</h1>`;
+    if(t.kind==='meaning') title=`<small>Choose the meaning</small><h1>${esc(item(t.id).word)}</h1>${script(t.id)}${sound(t.id)}`;
+    if(t.kind==='listen') title=`<h1>What did you hear?</h1>${sound(t.id)}`;
+    if(t.kind==='reply') title=`<small>They say</small>${latin(t.cue)}${sound(t.cue)}<b>${esc(t.prompt)}</b>`;
+    if(t.kind==='gap') {
+      const gap=item(t.line).word.split(' ').map(w=>w.replace(/[?!]/g,'')===item(t.id).word?w.replace(item(t.id).word,'___'):w).join(' ');
+      title=`<small>Bonus · one missing word</small><h1>${esc(item(t.line).en)}</h1><b class="da-latin">${esc(gap)}</b>`;
+    }
+    return `<div class="da-cue">${title}</div><div class="da-choices">${t.options.map(id=>{
+      const wrong=t.wrong?.includes(id);
+      const answer=english?esc(item(id).en):esc(item(id).word);
+      return `<button data-do="pick:${id}" class="da-option" ${wrong?'disabled':''}>${answer}${wrong?' ×':''}</button>`;
+    }).join('')}</div>`;
+  }
+  function pick(t,id) {
+    if(t.kind==='listen' && !t.listened && !t.assisted) {
+      t.error='Tap Listen first, or use a hint.';
+      return;
+    }
+    if(id===t.id) return solved(t,id);
+    t.assisted=true;
+    mistake(t.id);
+    (t.wrong ||= []).push(id);
+    t.error=esc(item(id).word)+' means “'+esc(item(id).en)+'”. Try again.';
+  }
+  function render() {
+    const s=session,t=s.tasks[s.pos],set=packs[s.index];
+    const nav=`<div class="da-row">${btn('home','← Home','link')}<b>${set.icon} &nbsp;${set.title}</b></div>`;
+    const step=t.kind==='meet'?'Meet your three words':t.retry?'One more go':t.line||t.cue?'Optional bonus':'Round '+s.pos+' of '+(s.tasks.length-1);
+    let body='',actions='';
+    if(t.kind==='meet') {
+      body=deck(set);
+      actions=btn('next',(s.mode==='listen'?'Listen & pick':'Match the pairs')+arrow,'primary');
+    } else if(t.done && t.kind!=='match') {
+      const id=t.line || t.id;
+      body=`<div class="da-success"><div class="da-kicker">${t.assisted?'Got it ✓':s.chain>1 && !t.retry && !t.line?s.chain+' in a row!':'That’s right ✓'}</div>
+        <h1>${esc(item(id).en)}</h1>${latin(id)}${script(id)}${sound(id)}</div>`;
+    } else if(t.kind==='match') body=match(t);
+    else body=t.kind==='build'?tileGame(t):question(t);
+    const extra=s.mode==='daily' && !s.extension && (s.missed.length || s.helped.length || set.bonus || set.reply);
+    if(t.done) actions=btn('next',(s.pos===s.tasks.length-1 && !extra?'Finish':'Continue')+arrow,'primary');
+    else if(t.kind!=='meet' && t.kind!=='match') actions=btn('hint','Help me','link')+(t.line||t.cue?btn('skip','Skip bonus','link'):'');
+    display(nav+meter(s.pos,s.tasks.length-1)+`
+      <div class="da-row da-label"><b>${step}</b>${s.chain>=2?'<span>🔥 '+s.chain+'</span>':''}</div>
+      ${body}
+      <div role="status" aria-live="polite">${t.error?'<div class="da-tip">'+t.error+'</div>':''}</div>
+      <div class="da-controls">${actions}</div>`,true);
+  }
   function handle(event) {
-    const button = event.target.closest('[data-do]');
-    if (!button) return;
-    const action = button.dataset.do;
-    if (action.startsWith('play-')) {
-      const item=library.get(action.slice(5));
-      speak(item.ar,'ar',{onError:e=>{
-        if (!['interrupted','canceled'].includes(e.error)) showToast('Arabic audio is unavailable on this device.');
+    const button=event.target.closest('[data-do]');
+    if(!button || button.disabled) return;
+    const [action,...args]=button.dataset.do.split(':');
+    const id=args.join(':');
+    const t=session?.tasks[session.pos];
+    if(action==='play') {
+      if(t?.kind==='listen' && !t.done) t.listened=true;
+      speak(item(id).script,'ar',{onError:e=>{
+        if(['interrupted','canceled'].includes(e.error)) return;
+        if(t?.kind==='listen' && session.tasks[session.pos]===t && !t.done && !root.classList.contains('hidden')) {
+          t.assisted=true;
+          t.error='Audio unavailable. Match this word · '+esc(item(id).word);
+          flag(id,session.helped);
+          render();
+        } else showToast('Arabic audio is unavailable on this device.');
       }});
       return;
     }
     if (window.speechSynthesis?.speaking) speechSynthesis.cancel();
-    if (action==='home') return home();
-    if (action==='progress') return progress();
-    if (action==='classic') { renderHome(); show('screen-home'); window.scrollTo(0,0); return; }
-    if (action==='drills') { openCourseScreen(); window.scrollTo(0,0); return; }
-    if (action==='resume') { session=history.pending; renderTask(); return; }
-    if (action==='review') {
-      const tasks=due().slice(0,8).map(id=>({id}));
-      if (!tasks.length) return home();
-      session={mode:'review',index:0,tasks,pos:0,results:[],retried:[]};
-      return nextTask();
-    }
-    if (action==='daily'||action==='quick'||action==='listen') return start(action);
-    if (action.startsWith('chat-')) return start('chat',Number(action.slice(5)));
-    if (action==='hint') session.hint++;
-    if (action==='show' || action==='skip' || action==='check') {
-      if (action==='check' && !session.selected.length) return showToast('Tap a word to start.');
-      session.shown=true;
-    }
-    if (action.startsWith('token-')) {
-      const i=Number(action.slice(6));
-      if (session.selected.includes(i)) session.selected=session.selected.filter(n=>n!==i);
-      else session.selected.push(i);
-    }
-    if (['yes','almost','again','built'].includes(action) && session.shown) return grade(action);
-    rememberSession();
-    renderTask(!action.startsWith('token-'));
+    if(action==='home') return home();
+    if(action==='classic') {renderHome();show('screen-home');window.scrollTo(0,0);return;}
+    if(action==='drills') {openCourseScreen();window.scrollTo(0,0);return;}
+    if(action==='progress') return progress();
+    if(action==='resume') {session=history.game;return render();}
+    if(action==='daily') return start(recommend(),'daily');
+    if(action==='set') return start(Number(id),'daily');
+    if(action==='repeat') return start(session.index,session.mode);
+    if(action==='quick'||action==='listen') return start(recommend(),action);
+    if(action==='next') return next();
+    if(!t || t.done) return;
+    if(action==='skip' && (t.line||t.cue)) return finish();
+    if(action==='hint') showHint(t);
+    if(action==='left'||action==='right') selectPair(t,action,id);
+    if(action==='tile') selectTile(t,Number(id));
+    if(action==='pick') pick(t,id);
+    storeGame();
+    render();
   }
-
   function init() {
     root.addEventListener('click',handle);
     for (const id of ['course-daily','resume-daily']) document.getElementById(id).onclick=home;
