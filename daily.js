@@ -28,6 +28,36 @@ const DailyArabic = (() => {
     catch { showToast('Your progress could not be saved on this device.'); }
   }
 
+  // Level 2, printed p.64 and pp.144–150. Pair each colour with the two
+  // objects used in the lesson. Keep both forms separate in spaced review.
+  const colours = [
+    ['red','#eb303b',"'ahmar",'أحمر','hamraa','حمراء'],
+    ['blue','#1765ed',"'azraq",'أزرق','zarqaa','زرقاء'],
+    ['green','#189847',"'akhdar",'أخضر','khadraa','خضراء'],
+    ['yellow','#ffdc19',"'asfar",'أصفر','safraa','صفراء'],
+    ['black','#16191f',"'aswad",'أسود','sawdaa','سوداء'],
+    ['white','#ffffff',"'abyad",'أبيض','baydaa','بيضاء'],
+    ['purple','#803dc2','banafsajii','بنفسجي','banafsajiyya','بنفسجية'],
+    ['orange','#ff8219','burtuqaalii','برتقالي','burtuqaaliyya','برتقالية'],
+    ['pink','#ff8bc2','zahrii','زهري','zahriyya','زهرية'],
+    ['grey','#959da7','ramaadii','رمادي','ramaadiyya','رمادية'],
+    ['brown','#864525','bunnii','بنّي','bunniyya','بنّية'],
+    ['gold','#d6a11d','zahabii','ذهبي','zahabiyya','ذهبية'],
+  ];
+  // Level 2 glossary, printed pp.139–140, 144–150 and 152.
+  const moreWords = [
+    ['price','price','si3r','سعر'],['money','money','fluus','فلوس'],['dirham','dirham','dirham','درهم'],
+    ['shop','shop','mahall','محلّ'],['howMuch','How much?','bi-kam','بكم؟'],['manyThanks','Thank you very much','shukran jaziilan','شكراً جزيلاً'],
+    ['shirt','shirt','qamiis','قميص'],['suit','suit','badla','بدلة'],['display','shop window','vitrina','فترينا'],
+    ['parents','parents',"'ahl",'أهل'],['children','children',"'awlaad",'أولاد'],['relatives','relatives',"'aqaarib",'أقارب'],
+    ['grandpa','grandfather','jadd','جدّ'],['grandma','grandmother','jadda','جدّة'],['siblings','brothers & sisters',"'ikhwa",'إخوة'],
+    ['project','project','mashruu3','مشروع'],['appointment','appointment','maw3id','موعد'],['contract','contract','3aqd','عقد'],
+    ['clinic','clinic','3iyaada','عيادة'],['hospital','hospital','mustashfaa','مستشفى'],['pharmacy','pharmacy','saydaliyya','صيدلية'],
+    ['medicine','medicine','dawaa','دواء'],['pain','pain','waja3','وجع'],['head','head','raas','راس'],
+    ['colour','colour','lawn','لون'],['light','light shade','faatih','فاتح'],['dark','dark shade','ghaamiq','غامق'],
+    ['film','film','film','فيلم'],['sports','sports','riyaada','رياضة'],['news','news',"'akhbaar",'أخبار'],
+  ];
+  const groups={numbers:'Numbers',colours:'Colours',words:'Everyday words'};
   function catalogue() {
     const c = state.courseData;
     library = new Map();
@@ -37,6 +67,25 @@ const DailyArabic = (() => {
     }
     for (const x of [...state.glossaryData.vocabulary,...state.glossaryData.expressions,...c.phrases]) put(x.id,x);
     for (const n of c.numbers) put('n'+n.value,n,String(n.value));
+    for (const n of generatedNumberAnswers(c)) {
+      put('n'+n.en,n);
+      const [unit,tens]=n.translit.split(' w ');
+      item('n'+n.en).parts=[unit,' w ',tens];
+    }
+    // Only the exact higher values listed on pp.137 and 150.
+    for(const [n,translit,ar] of [
+      [200,'miitayn','ميتين'],[300,'thalaath-miyya','ثلاثمية'],[400,'arba3-miyya','أربعمية'],[500,'khams-miyya','خمسمية'],
+      [1000,"'alf",'ألف'],[2000,"'alfayn",'ألفين'],[3000,"thalaath 'aalaaf",'ثلاثة آلاف'],
+      [4000,"'arba3t 'aalaaf",'أربعة آلاف'],[5000,"khamst 'aalaaf",'خمسة آلاف'],
+    ]) put('n'+n,{en:String(n),translit,ar});
+    for(const [id,en,translit,ar] of moreWords) put(id,{en,translit,ar});
+    for(const [name,fill,m,ma,f,fa] of colours) {
+      for(const [object,translit,ar,other] of [['pen',m,ma,'car'],['car',f,fa,'pen']]) {
+        const id=object+'-'+name;
+        put(id,{en:name+' · '+object,translit,ar});
+        Object.assign(item(id),{fill,object,name,other:other+'-'+name});
+      }
+    }
     for (const d of c.weekdays) put(d.en,d);
     for (const t of c.times) put(t.digital,t,t.digital);
     const who = {'you (man)':'m','you (woman)':'f','you (plural)':'all','man speaking':'man','woman speaking':'woman'};
@@ -49,7 +98,8 @@ const DailyArabic = (() => {
     // Only offer a short gap when the target is present in the actual course line.
     // Breaks are visual puzzle tiles. Joining the tiles must give the exact course spelling.
     packs = [];
-    function pack(icon,title,ids,breaks,bonus) {
+    let group;
+    function pack(icon,title,ids,breaks='- - -',bonus) {
       const words=ids.split(' ');
       const pieces=breaks.split(' ');
       words.forEach((id,i)=>{
@@ -58,7 +108,7 @@ const DailyArabic = (() => {
         const parts=pieces[i].split('|');
         if (parts.join('')===x.word && parts.length>1 && !library.get(id).parts) x.parts=parts;
       });
-      if (words.every(id=>item(id))) packs.push({icon,title,words,bonus});
+      if (words.every(id=>item(id))) packs.push({icon,title,words,bonus,group});
     }
     pack('👋','Hello & thanks','g1-054 g1-077 g2-094','mar|ha|baa shuk|ran 3af|wan');
     pack('💬','Yes, no & okay','g1-062 g1-049 g2-222','na|3am laa tay|yib');
@@ -98,6 +148,57 @@ const DailyArabic = (() => {
     pack('🗺️','Where are you from?','from-where from-serbia from-australia','- - -');
     // Append only. Saved rounds refer to pack positions.
     pack('🕰️','Quarter past, half past, quarter to','2:15 2:30 2:45','- - -');
+    group='colours';
+    for(const object of ['pen','car']) {
+      for(let i=0;i<colours.length;i+=3) {
+        const names=colours.slice(i,i+3).map(c=>c[0]);
+        pack(object==='pen'?'🖊️':'🚗',(object==='pen'?'Pen':'Car')+' · '+names.join(', '),names.map(name=>object+'-'+name).join(' '));
+      }
+    }
+    pack('🎨','Light & dark','colour light dark','lawn faa|tih ghaa|miq');
+    group='words';
+    pack('🛍️','At the shop','shop howMuch manyThanks','ma|hall bi-|kam -');
+    pack('💵','Paying in dirhams','money price dirham','fluus si3r dir|ham');
+    pack('👔','In the window','shirt suit display','qa|miis bad|la vi|tri|na');
+    pack('👨‍👩‍👧','My family','parents children relatives',"'ahl 'aw|laad 'a|qaa|rib");
+    pack('🌳','Family tree','grandpa grandma siblings',"jadd jad|da 'ikh|wa");
+    pack('📆','Work plans','project appointment contract','mash|ruu3 maw|3id 3aqd');
+    pack('🏥','Finding care','clinic hospital pharmacy','3i|yaa|da mus|tash|faa say|da|liy|ya');
+    pack('🩺','At the doctor’s','head pain medicine','raas wa|ja3 da|waa');
+    pack('🎬','After work','sports film news',"ri|yaa|da film 'akh|baar");
+    pack('📍','Giving directions','g3-183 g3-184 g3-202','janb khalf qid|daam');
+    pack('🚆','At the station','g3-191 g3-203 g3-233','ma|hat|ta qi|taar tay|yaa|ra');
+    pack('🚪','Inside a building','g2-126 g2-128 g2-113','mad|khal ma|marr ham|mam');
+    pack('🤲','What I have','g3-148 g3-146 g3-149','3in|dii 3in|dak 3in|dik');
+    pack('💬','Quick replies','e1-09 e2-04 g3-198','tab|3an - mum|kin');
+    pack('🧭','Around town','g1-045 g3-151 g1-052','kha|rii|ta 3in|waan ma|dii|na');
+    pack('📝','Study, know & like','study/I know/I like/I',"'ad|rus 'a3|rif 'a|ḥibb");
+    pack('🌅','Getting ready','get-up/I take/I go-out/I',"'a|quum 'aa|khud 'aṭ|la3");
+    pack('🚶','On my way','ongoing-going/man ongoing-coming/man ongoing-walking/man','raa|yih jaa|yii maa|shii');
+    pack('📖','In my notebook','g1-027 g1-072 g1-046','daf|tar saf|ha kil|ma');
+    pack('👍','A little or a lot','g2-219 g2-119 g3-186','shu|way ktiir kull');
+    group='numbers';
+    for(const p of packs) if(p.words.every(id=>/^n\d+$/.test(id))) p.group=group;
+    pack('🔢','Zero, one & two','n0 n1 n2');
+    pack('🔢','13 – 15','n13 n14 n15',"tha|lat|ta3sh 'ar|ba3|ta3sh khams|ta3sh");
+    pack('🔢','16 – 18','n16 n17 n18','sit|ta3sh sa|ba3|ta3sh tha|maan|ta3sh');
+    pack('🔢','19, 20 & 21','n19 n20 n21','ti|sa3|ta3sh 3ish|riin -');
+    pack('💵','20, 30 & 40','n20 n30 n40',"3ish|riin tha|laa|thiin 'arb|3iin");
+    pack('💵','50, 60 & 70','n50 n60 n70','kham|siin sit|tiin sab|3iin');
+    pack('💵','80, 90 & 100','n80 n90 n100','tha|maa|niin tis|3iin miy|ya');
+    pack('💵','100, 200 & 300','n100 n200 n300');
+    pack('💵','300, 400 & 500','n300 n400 n500');
+    pack('💵','1,000 to 3,000','n1000 n2000 n3000');
+    pack('💵','3,000 to 5,000','n3000 n4000 n5000');
+    for(let tens=20;tens<100;tens+=10) for(let n=tens+1;n<tens+10;n+=3) {
+      pack('🔢',n+' – '+(n+2),'n'+n+' n'+(n+1)+' n'+(n+2));
+    }
+    // Same three targets across the illustrated shop visit. The red pen
+    // example and its location come from the worked example on p.64.
+    group='shop';
+    pack('🛍️','A shop in Abu Dhabi','pen-red howMuch n25');
+    put('red-pen',{en:'The pen is red',translit:"'il-qalam 'ahmar",ar:'القلم أحمر'});
+    put('pen-table',{en:'The pen on the table is red',translit:"'il qalam 'illii 3alat-taawla 'ahmar",ar:'القلم اللي على الطاولة أحمر'});
     const replies = {
       morning:['e2-09','Give the usual morning reply.'],
       evening:['e2-07','Give the usual evening reply.'],
@@ -138,8 +239,22 @@ const DailyArabic = (() => {
     'g3-192':`<path fill="#fff" d="M20 80V54H91V80ZM102 80L96 38H120L116 80ZM88 38L84 24H133L129 38Z"/>
       <path d="M32 65H78M107 24V12"/><path class="takeoff" d="M22 31L35 36 67 19 73 12 63 12 51 18 29 12 23 16 40 25 33 30 24 25Z" fill="#ff9f69"/>`,
   };
+  function pen(fill) {
+    return `<g class="pop"><path fill="${fill}" d="M29 64L121 13Q137 7 142 24L48 77 23 79Z"/>
+      <path fill="#ffdc9c" d="M29 64L48 77 23 79Z"/><path d="M106 21L119 37M84 22L119 3 125 11"/>
+      <path stroke="#fff" opacity=".6" d="M51 60L101 32"/></g>`;
+  }
+  function priceTag(n) {
+    return `<g class="pop"><path fill="#ffdf93" d="M9 45L32 12H154V78H32Z"/><circle cx="32" cy="45" r="5" fill="white"/>
+      <text x="96" y="58" stroke="none" fill="#14393e" font-size="39" font-weight="750" text-anchor="middle">${n}</text></g>`;
+  }
   function picture(id) {
     let shape=art[id];
+    const colour=item(id);
+    if(colour?.fill) shape=colour.object==='pen'?pen(colour.fill):art['g3-213'].replace('#ff9b68',colour.fill);
+    if(id==='g1-067') shape=pen('#28bba8');
+    if(id==='g1-092') shape='<path fill="#fff" d="M50 7H108L125 24V85H50Z"/><path d="M108 7V24H125M64 36H109M64 49H109M64 62H92"/>';
+    if(id==='g1-060') shape='<path fill="#ffcd52" fill-rule="evenodd" d="M62 11A34 34 0 1 0 94 56H111V70H124V56H133V65H146V36H94A34 34 0 0 0 62 11ZM52 35A10 10 0 1 1 52 55A10 10 0 1 1 52 35"/>';
     if (['go/I','return/I','walk/I'].includes(id)) {
       const person=`<circle cx="86" cy="22" r="9" fill="#ffbf72"/>
         <path d="M83 37L77 55" stroke="#11796d" stroke-width="13"/>
@@ -152,7 +267,7 @@ const DailyArabic = (() => {
     if(/^n\d+$/.test(id)) {
       const n=Number(id.slice(1));
       const cols=n<=6?3:4, rows=Math.ceil(n/cols);
-      shape=Array.from({length:n},(_,i)=>{
+      shape=n===0||n>12?priceTag(n):Array.from({length:n},(_,i)=>{
         const x=86+(i%cols-(Math.min(n,cols)-1)/2)*29;
         const y=46+(Math.floor(i/cols)-(rows-1)/2)*27;
         return `<circle class="pop" style="animation-delay:${i*65}ms" cx="${x}" cy="${y}" r="10" fill="${i%2?'#ffbc60':'#4cc3af'}"/>`;
@@ -202,7 +317,12 @@ const DailyArabic = (() => {
     // word follows the learner across topics without blocking new material.
     const due=dueWords();
     if (due.length>3 && !history.lastReview && reviewIndex(due)>=0) return reviewIndex(due);
-    if (unseen.length) return unseen[0];
+    // Mix new topics into the daily path without renumbering saved sets.
+    if (unseen.length) {
+      const cycle=[undefined,undefined,'colours','numbers','words',undefined,'words','numbers'];
+      const preferred=cycle[Object.keys(history.rounds).length%cycle.length];
+      return unseen.find(i=>packs[i].group===preferred) ?? unseen[0];
+    }
     if (due.length && reviewIndex(due)>=0) return reviewIndex(due);
     return ids.sort((a,b)=>history.rounds[a]-history.rounds[b])[0];
   }
@@ -232,6 +352,12 @@ const DailyArabic = (() => {
         ${skyline}
         ${btn(pending?'resume':'daily',practice+arrow,'start')}
       </article>
+      <div class="da-paths">
+        ${btn('group:numbers','<strong>123</strong>Numbers','path')}
+        ${btn('group:colours','<strong class="da-palette"><i></i><i></i><i></i></strong>Colours','path')}
+        ${btn('group:words','<strong>↔</strong>Words','path')}
+      </div>
+      ${btn('set:'+packs.findIndex(p=>p.group==='shop'),'<span>🛍️</span> A shop in Abu Dhabi '+arrow,'visual')}
       <div class="da-row da-shortcuts">
         ${btn('quick','<b>Quick match</b><span>3 pairs · 1 min</span>','tile')}
         ${btn('drills','<b>Class drills</b><span>Verbs, time & more</span>','tile')}
@@ -244,18 +370,41 @@ const DailyArabic = (() => {
         <div><strong>${today().length}</strong>Practised today</div>
         <div><strong>${due.length}</strong>Due today</div>
       </div>
-      <h2>Pick a topic</h2>
-      <div class="da-scenes">${topicRows(false)}</div>
       <h2>Mini conversations</h2>
       <div class="da-scenes">${topicRows(true)}</div>
+      <h2>More topics</h2>
+      <div class="da-scenes">${topicRows(false)}</div>
     `);
   }
-  function topicRows(conversations) {
+  function browse(group) {
+    const ids=new Set(packs.filter(p=>p.group===group).flatMap(p=>p.words));
+    const count=[...ids].filter(id=>stat(id).level>=3).length;
+    const note={
+      numbers:'Count dots, read price tags and build numbers. Pick a range to start.',
+      colours:'The colour can change with the object. Try a pen (qalam), then a car (sayyaara).',
+      words:'Pick a situation. Practise three words or short replies at a time.',
+    };
+    let rows=topicRows(false,group);
+    if(group==='numbers') {
+      const ranges=['0 – 21','Tens to 100','21 – 39','41 – 59','61 – 79','81 – 99','Hundreds & thousands'];
+      const range=p=>{
+        const n=Number(p.words[0].slice(1));
+        return n<20?0:n>=100?6:n%10===0?1:1+Math.floor(n/20);
+      };
+      rows=ranges.map((label,i)=>`<details class="da-range" ${i===0?'open':''}>
+        <summary>${label}</summary>${topicRows(false,group,p=>range(p)===i)}</details>`).join('');
+    }
+    display(`${btn('home','← Today','link')}<h1>${groups[group]}</h1><p>${note[group]}</p>
+      <div class="da-kicker">${count} of ${ids.size} strong</div>${meter(count,ids.size)}
+      <div class="da-scenes">${rows}</div>`);
+  }
+  function topicRows(conversations,group,include=()=>true) {
     return packs.map((p,i)=>{
-      if(Boolean(p.reply)!==conversations) return '';
+      if(p.group!==group || Boolean(p.reply)!==conversations || !include(p)) return '';
       const known=p.words.filter(id=>stat(id).level>=3).length;
-      const sub=known===3?'All three strong ✓':history.rounds[i]?known+' of 3 strong':p.reply?'3 expressions':'3 words';
-      return btn('set:'+i,`<span aria-hidden="true">${p.icon}</span><span><b>${p.title}</b><small>${sub}</small></span>${arrow}`,'scene');
+      const sub=known===3?'All three strong ✓':history.rounds[i]?known+' of 3 strong':p.reply?'3 expressions':group==='numbers'?'3 numbers':'3 words';
+      const chips=item(p.words[0]).fill?'<div class="da-palette">'+p.words.map(id=>`<i style="background:${item(id).fill}"></i>`).join('')+'</div>':'';
+      return btn('set:'+i,`<span aria-hidden="true">${p.icon}</span><span><b>${p.title}</b>${chips}<small>${sub}</small></span>${arrow}`,'scene');
     }).join('');
   }
   function progress() {
@@ -280,8 +429,22 @@ const DailyArabic = (() => {
       ).join(''):'Play your first set to start collecting words.'}</div>`);
   }
 
+  function challengePool(id,pool) {
+    // Bring back the exact mix-up, even when the word appears in another set.
+    const rival=history.mixups?.[id];
+    const contrast=item(id).other;
+    if(contrast) {
+      // Offer both forms of two different colours. Neither the shared stem
+      // nor knowing the object alone gives away the correct choice.
+      const second=[rival,...choices(pool)].find(k=>item(k)?.fill && item(k).name!==item(id).name);
+      if(second) return [id,contrast,second,item(second).other];
+    }
+    const candidates=[id,item(rival)?rival:null,contrast,...pool].filter(Boolean);
+    return [...new Set(candidates)].slice(0,3);
+  }
   function start(index,mode,warmup=false) {
     const words=packs[index].words;
+    const shop=packs[index].group==='shop' && mode==='daily';
     const tasks=[];
     if(warmup || mode==='review') {
       for(const id of dueWords().slice(0,3)) {
@@ -291,18 +454,29 @@ const DailyArabic = (() => {
       if(!tasks.length && mode==='review') return home();
     }
     if(mode!=='review') tasks.push({kind:'meet'});
-    if(mode!=='listen' && mode!=='review' && mode!=='picture') {
+    if(shop) {
+      tasks.push(
+        {kind:'shop',stage:1,id:'pen-red',pool:['pen-red','car-red','pen-blue']},
+        {kind:'shop',stage:2,id:'pen-red',pool:['pen-red','car-red','pen-green']},
+        {kind:'shop',stage:3,id:'howMuch',pool:['howMuch','manyThanks','e2-05']},
+        {kind:'shop',stage:4,id:'n25',pool:['n25','n52','n35']}
+      );
+    } else if(mode!=='listen' && mode!=='review' && mode!=='picture') {
       const left=choices(words),right=choices(words);
       if(left.every((id,i)=>id===right[i])) right.push(right.shift());
       tasks.push({kind:'match',left,right,matched:[]});
     }
-    if(mode!=='quick' && mode!=='review') {
+    if(!shop && mode!=='quick' && mode!=='review') {
       for (const id of choices(words)) tasks.push({kind:mode==='listen'?'listen':mode==='picture'?'picture':'pick',id});
       if(mode==='daily') {
-        for (const id of choices(words)) tasks.push({kind:item(id).parts?'build':'meaning',id});
+        const order=choices(words);
+        for (const id of order) {
+          const keypad=packs[index].group==='numbers' && id===order[2];
+          tasks.push({kind:keypad?'digits':item(id).parts?'build':'meaning',id});
+        }
       }
     }
-    session={version:1,date:day(),mode,index,tasks,pos:0,missed:[],helped:[],hits:[],chain:0};
+    session={version:1,date:day(),mode,index,tasks,pos:0,missed:[],helped:[],hits:[],chain:0,warmup};
     prepare();
   }
   function storeGame() {
@@ -318,7 +492,11 @@ const DailyArabic = (() => {
       t.tiles=choices(spare?[...original,spare]:original);
       t.picked=[];
     }
-    if(t.id) t.options=choices(t.pool || set.words);
+    if(t.id) {
+      const pool=t.pool || set.words;
+      const contrast=t.retry || t.kind==='review' || (item(t.id).fill && ['pick','picture'].includes(t.kind));
+      t.options=choices(contrast?challengePool(t.id,pool):pool);
+    }
     storeGame();
     render();
   }
@@ -329,7 +507,7 @@ const DailyArabic = (() => {
     if(s.mode==='daily' && !s.extension) {
       s.extension=true;
       for(const id of new Set([...s.missed,...s.helped])) {
-        const pool=s.tasks.find(task=>task.kind==='review' && task.id===id)?.pool;
+        const pool=s.tasks.find(task=>task.pool && task.id===id)?.pool;
         s.tasks.push({kind:'pick',id,retry:true,pool});
       }
       const ready=set.words.every(id=>!s.missed.includes(id) && !s.helped.includes(id));
@@ -348,7 +526,11 @@ const DailyArabic = (() => {
   function flag(id,list) {
     if(!list.includes(id)) list.push(id);
   }
-  function mistake(id) {
+  function mistake(id,rival) {
+    if(rival) {
+      history.mixups ||= {};
+      history.mixups[id]=rival;
+    }
     flag(id,session.missed);
     session.chain=0;
   }
@@ -367,6 +549,9 @@ const DailyArabic = (() => {
     const ids=new Set(reviews.map(t=>t.id));
     if(s.mode!=='review') set.words.forEach(id=>ids.add(id));
     const checks=reviews.filter(t=>!t.assisted).map(t=>t.id);
+    for(const id of checks) {
+      if(history.mixups && !s.missed.includes(id)) delete history.mixups[id];
+    }
     history.reviewed ||= {};
     history.reviewed[day()]=[...new Set([...(history.reviewed[day()] || []),...checks])];
     let strengthened=0;
@@ -398,16 +583,29 @@ const DailyArabic = (() => {
       ${btn('home','Back to today','primary')}`);
     const extra=s.missed.length||s.helped.length;
     const score= set.words.filter(id=>!s.missed.includes(id)&&!s.helped.includes(id)).length;
-    const nextIndex=recommend();
+    const inGroup=groups[set.group];
+    const sameTopic=inGroup && !s.warmup;
+    const nextIndex=sameTopic?packs.findIndex((p,i)=>i>s.index && p.group===set.group && !history.rounds[i]):recommend();
     display(`<div class="da-kicker">${set.icon} &nbsp; ${set.title}</div>
       <h1>${s.mode==='quick'?'All three matched!':s.mode==='listen'?'Listening complete!':s.mode==='picture'?'Picture round complete!':'Set complete!'}</h1>
       ${reviews.length?`<p>Review · ${checks.length} of ${reviews.length} right before a reminder.</p>`:''}
       <p>${score} of 3 in this set without a slip or hint. ${extra?'The tricky ones come back for review.':strengthened?'You strengthened '+strengthened+(strengthened===1?' word.':' words.'):'Keep going when you’re ready.'}</p>
       ${deck(set,true)}
-      ${s.mode==='daily'?btn('daily','Next · '+packs[nextIndex].title+arrow,'primary'):''}
+      ${s.mode==='daily' && nextIndex>=0?btn(sameTopic?'set:'+nextIndex:'daily','Next · '+packs[nextIndex].title+arrow,'primary'):''}
+      ${inGroup?btn('group:'+set.group,'All '+inGroup.toLowerCase(),'sound'):''}
+      ${s.mode==='daily'?outside(set):''}
       ${s.mode==='picture'?btn('visual','More pictures '+arrow,'primary'):''}
       ${btn('repeat','Play this set again','sound')}
       ${btn('home','Back to today','link')}`);
+  }
+  function outside(set) {
+    const id=set.words[0],word=item(id);
+    let activity='Look for a chance to use “'+esc(word.word)+'” ('+esc(word.en)+') today.';
+    if(set.group==='numbers') activity='Look for '+set.words.map(k=>item(k).en).join(' or ')+' on a price tag or a sign today.';
+    if(word.fill) activity='Spot a '+word.name+' '+word.object+' today. Its colour is '+esc(word.word)+'.';
+    if(set.group==='shop' || id==='shop') activity='Next time you’re shopping, try “bi-kam?” to ask the price.';
+    return `<div class="da-task"><b>Out and about · optional</b>${activity}
+      ${history.outside===day()?'<b>✓ Done today</b>':btn('outside','I did it','sound')}</div>`;
   }
   function deck(set,results=false) {
     return `<div class="da-deck">${set.words.map((id,i)=>{
@@ -438,17 +636,39 @@ const DailyArabic = (() => {
         t.done=t.matched.length===3;
       } else {
         t.error=esc(item(t.rightId).word)+' means “'+esc(item(t.rightId).en)+'”. Try again.';
-        mistake(t.leftId);
-        mistake(t.rightId);
+        mistake(t.leftId,t.rightId);
+        mistake(t.rightId,t.leftId);
       }
       t.leftId=t.rightId=null;
     }
+  }
+  function numberPad(t) {
+    const value=item(t.id).en;
+    const filled=t.digits || '';
+    const slots=[...value].map((_,i)=>filled[i]??'–').join(' ');
+    return `<div class="da-cue da-price"><small>Tap the number</small>${latin(t.id)}${sound(t.id)}
+      <b class="da-digits" aria-live="polite">${slots}</b>
+      ${t.error?'<small role="status">'+t.error+'</small>':btn('hint','Help me','link')}</div>
+      <div class="da-pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>btn('digit:'+n,n,'option')).join('')}</div>`;
+  }
+  function digit(t,n) {
+    const value=item(t.id).en;
+    t.digits ||= '';
+    t.error='';
+    if(n!==value[t.digits.length]) {
+      t.assisted=true;
+      mistake(t.id);
+      t.error='Next digit · '+value[t.digits.length];
+      return;
+    }
+    t.digits+=n;
+    if(t.digits===value) solved(t,t.id);
   }
   function tileGame(t) {
     const parts=item(t.id).parts;
     const chip=i=>btn('tile:'+i,esc(t.tiles[i]),'chip');
     return `<h1>${esc(item(t.id).en)}</h1>
-      <p>Tap the pieces to make one word.</p>
+      <p>${/^n\d+$/.test(t.id)?'Build the number.'+(parts.includes(' w ') && !stat(t.id).level?' Units first, then w, then tens.':''):'Tap the pieces to make one word.'}</p>
       <div class="da-slot">${parts.map((_,k)=>k<t.picked.length?chip(t.picked[k]):'<span class="da-blank">…</span>').join('')}</div>
       <div class="da-bank">${t.tiles.map((_,i)=>t.picked.includes(i)?'':chip(i)).join('')}</div>`;
   }
@@ -476,9 +696,31 @@ const DailyArabic = (() => {
     } else {
       t.assisted=true;
       flag(t.id,session.helped);
-      t.error=t.kind==='build'?'Next piece · '+esc(item(t.id).parts[t.picked.length]):
+      t.error=t.kind==='digits'?'Next digit · '+item(t.id).en[t.digits?.length||0]:
+        t.kind==='build'?'Next piece · '+esc(item(t.id).parts[t.picked.length]):
         esc(item(t.id).en)+' · '+esc(item(t.id).word);
     }
+  }
+  function shopScene(stage) {
+    const prompt=['','You spot a pen. Which word means red here?','The pen on the table is red.','Ask the shopkeeper how much it costs.','Read the price in dirhams.'];
+    return `<small>Abu Dhabi · At the counter</small>
+      <svg class="da-shop" viewBox="0 0 320 124" aria-hidden="true">
+        <rect width="320" height="124" rx="18" fill="#d8f2ed"/>
+        <path d="M0 90V51H33V27H52V80H75V42H96V78H264V32H295V53H320V90Z" fill="#b4dfda"/>
+        <path fill="#fbca86" d="M0 79H320V114Q320 124 309 124H11Q0 124 0 114Z"/>
+        <path d="M0 106H320" stroke="#e69c61" stroke-width="5"/>
+        <g stroke="#14393e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <g transform="translate(157 0)">
+            <path fill="#198881" d="M33 78Q37 51 76 51T119 78Z"/>
+            <circle cx="76" cy="35" r="27" fill="#e8a379"/>
+            <path fill="#253c43" d="M49 33Q42 4 75 5T104 33L89 19Q75 30 49 33Z"/>
+            <path d="M66 37v2m19-2v2M69 47q6 6 13 0" fill="none"/>
+          </g>
+          <g transform="translate(8 48) scale(.76) rotate(19 90 60)">${pen(item('pen-red').fill)}</g>
+          ${stage===3?'<path class="pop" fill="white" d="M129 9H190V47H171L163 58 158 47H129Z"/><text x="152" y="37" font-size="26" stroke-width="1">?</text>':''}
+          ${stage===4?'<g transform="translate(62 0) scale(.8)">'+priceTag(25)+'</g>':''}
+        </g>
+      </svg><b>${prompt[stage]}</b>${stage===2?`<b class="da-latin">${esc(item('pen-table').word.replace(item('pen-red').word,'___'))}</b>`:''}`;
   }
   function question(t) {
     const english=t.kind==='meaning'||t.kind==='listen';
@@ -486,6 +728,14 @@ const DailyArabic = (() => {
     if(t.kind==='review') title=`<small>From an earlier round</small><h1>${esc(item(t.id).en)}</h1><small>Choose the Arabic word</small>`;
     if(t.kind==='picture') title=`<small>Which one do you see?</small>${picture(t.id)}
       ${btn('clue','English clue','link')}`;
+    if(t.kind==='shop') title=shopScene(t.stage);
+    if(['pick','review'].includes(t.kind) && picture(t.id)) {
+      const x=item(t.id);
+      const hide=stat(t.id).level>=1 && !t.assisted && !t.retry;
+      title=`<small>${t.kind==='review'?'Quick review · ':''}${x.fill?'Choose the colour for this '+x.object:'Choose the Arabic word'}</small>
+        ${picture(t.id)}${hide?btn('clue','English clue','link'):'<h1>'+esc(x.en)+'</h1>'}`;
+    }
+    if(t.kind==='review' && history.mixups?.[t.id]) title='<small>Practise a past mix-up</small>'+title;
     if(t.kind==='meaning') title=`<small>Choose the meaning</small><h1>${esc(item(t.id).word)}</h1>${script(t.id)}${sound(t.id)}`;
     if(t.kind==='listen') title=`<h1>What did you hear?</h1>${sound(t.id)}`;
     if(t.kind==='reply') title=`<small>They say</small>${latin(t.cue)}${sound(t.cue)}<b>${esc(t.prompt)}</b>`;
@@ -493,7 +743,7 @@ const DailyArabic = (() => {
       const gap=item(t.line).word.split(' ').map(w=>w.replace(/[?!]/g,'')===item(t.id).word?w.replace(item(t.id).word,'___'):w).join(' ');
       title=`<small>Bonus · one missing word</small><h1>${esc(item(t.line).en)}</h1><b class="da-latin">${esc(gap)}</b>`;
     }
-    return `<div class="da-cue">${title}</div><div class="da-choices">${t.options.map(id=>{
+    return `<div class="da-cue">${title}</div><div class="da-choices ${t.options.length===4?'da-four':''}">${t.options.map(id=>{
       const wrong=t.wrong?.includes(id);
       const answer=english?esc(item(id).en):esc(item(id).word);
       return `<button data-do="pick:${id}" class="da-option" ${wrong?'disabled':''}>${answer}${wrong?' ×':''}</button>`;
@@ -506,33 +756,35 @@ const DailyArabic = (() => {
     }
     if(id===t.id) return solved(t,id);
     t.assisted=true;
-    mistake(t.id);
+    mistake(t.id,id);
     (t.wrong ||= []).push(id);
     t.error=esc(item(id).word)+' means “'+esc(item(id).en)+'”. Try again.';
   }
   function render() {
     const s=session,t=s.tasks[s.pos],set=packs[s.index];
-    const nav=`<div class="da-row">${btn('home','← Home','link')}<b>${t.kind==='review'?'Quick review':set.icon+' &nbsp;'+set.title}</b></div>`;
+    const nav=`<div class="da-row">${btn('home','← Home','link')}<b>${t.kind==='review'?'Quick review':t.kind==='digits'?'Numbers':set.icon+' &nbsp;'+set.title}</b></div>`;
     const total=s.tasks.filter(task=>task.kind!=='meet').length;
     const current=s.tasks.slice(0,s.pos+1).filter(task=>task.kind!=='meet').length;
     const step=t.kind==='meet'?'Meet your three words':t.retry?'One more go':t.line||t.cue?'Optional bonus':'Round '+current+' of '+total;
     let body='',actions='';
     if(t.kind==='meet') {
       body=deck(set);
-      actions=btn('next',(s.mode==='listen'?'Listen & pick':s.mode==='picture'?'Play with pictures':'Match the pairs')+arrow,'primary');
+      actions=btn('next',(s.mode==='listen'?'Listen & pick':s.mode==='picture'?'Play with pictures':set.group==='shop'?'Enter the shop':'Match the pairs')+arrow,'primary');
     } else if(t.done && t.kind!=='match') {
-      const id=t.line || t.id;
+      const id=t.stage===1?'red-pen':t.stage===2?'pen-table':t.line || t.id;
       body=`<div class="da-success"><div class="da-kicker">${t.assisted?'Got it ✓':s.chain>1 && !t.retry && !t.line?s.chain+' in a row!':'That’s right ✓'}</div>
-        ${picture(id)}<h1>${esc(item(id).en)}</h1>${latin(id)}${script(id)}${sound(id)}</div>`;
+        ${picture(t.stage?t.id:id)}<h1>${esc(item(id).en)}</h1>${latin(id)}${script(id)}${sound(id)}
+        ${item(t.id).other && !t.stage?'<small>'+esc(item(item(t.id).other).en)+' · '+esc(item(item(t.id).other).word)+'</small>':''}</div>`;
     } else if(t.kind==='match') body=match(t);
+    else if(t.kind==='digits') body=numberPad(t);
     else body=t.kind==='build'?tileGame(t):question(t);
     const extra=s.mode==='daily' && !s.extension && (s.missed.length || s.helped.length || set.bonus || set.reply);
     if(t.done) actions=btn('next',(s.pos===s.tasks.length-1 && !extra?'Finish':'Continue')+arrow,'primary');
-    else if(t.kind!=='meet' && t.kind!=='match') actions=btn('hint','Help me','link')+(t.line||t.cue?btn('skip','Skip bonus','link'):'');
+    else if(!['meet','match','digits'].includes(t.kind)) actions=btn('hint','Help me','link')+(t.line||t.cue?btn('skip','Skip bonus','link'):'');
     display(nav+meter(current,total)+`
       <div class="da-row da-label"><b>${step}</b>${s.chain>=2?'<span>🔥 '+s.chain+'</span>':''}</div>
       ${body}
-      <div role="status" aria-live="polite">${t.error?'<div class="da-tip">'+t.error+'</div>':''}</div>
+      <div role="status" aria-live="polite">${t.error && t.kind!=='digits'?'<div class="da-tip">'+t.error+'</div>':''}</div>
       <div class="da-controls">${actions}</div>`,true);
   }
   function handle(event) {
@@ -559,11 +811,18 @@ const DailyArabic = (() => {
     if(action==='classic') {renderHome();show('screen-home');window.scrollTo(0,0);return;}
     if(action==='drills') {openCourseScreen();window.scrollTo(0,0);return;}
     if(action==='progress') return progress();
+    if(action==='group') return browse(id);
+    if(action==='outside') {
+      history.outside=day();
+      save();
+      button.replaceWith('✓ Done today');
+      return;
+    }
     if(action==='resume') {session=history.game;return render();}
     if(action==='daily') return start(recommend(),'daily',true);
     if(action==='review') return dueWords().length?start(reviewIndex(dueWords()),'review'):home();
     if(action==='visual') {
-      const groups=packs.map((p,i)=>({p,i})).filter(({p})=>p.words.every(picture) && !p.reply);
+      const groups=packs.map((p,i)=>({p,i})).filter(({p})=>p.group!=='shop' && p.words.every(picture) && !p.reply);
       return display(`${btn('home','← Home','link')}<h1>Picture play</h1>
         <p>Meet three words, then match each scene to its Arabic word.</p>
         <div class="da-scenes">${groups.map(({p,i})=>btn('picture:'+i,`
@@ -584,6 +843,7 @@ const DailyArabic = (() => {
     }
     if(action==='left'||action==='right') selectPair(t,action,id);
     if(action==='tile') selectTile(t,Number(id));
+    if(action==='digit' && t.kind==='digits') digit(t,id);
     if(action==='pick') pick(t,id);
     storeGame();
     render();

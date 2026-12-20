@@ -4,7 +4,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 // Bump together with the service worker cache version on each release.
 // When WHATSNEW_TEXT is non-null, users who haven't seen this version get a
 // one-time banner on the home screen.
-const APP_VERSION = 59;
+const APP_VERSION = 60;
 const WHATSNEW_TEXT = null;
 const LANG_LABELS = {
   en: 'English',
